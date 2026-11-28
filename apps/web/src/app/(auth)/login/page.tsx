@@ -72,7 +72,7 @@ export default function LoginPage() {
       return;
     }
 
-    const popupUrl = `${apiUrl.replace(/\/$/, "")}/api/v1/auth/google`;
+    const popupUrl = `${apiUrl.replace(/\/$/, "")}/auth/google`;
 
     const popup = window.open(
       popupUrl,
