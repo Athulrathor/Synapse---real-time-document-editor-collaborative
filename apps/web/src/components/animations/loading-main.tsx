@@ -11,7 +11,7 @@ export function WorkspaceLoadingScreen() {
       <div className="flex w-full max-w-sm flex-col items-center">
         <div className="relative mb-7 size-24 sm:size-28">
           <Image
-            src="/Synapse.svg"
+            src="/synapse.svg"
             alt="Synapse"
             fill
             priority

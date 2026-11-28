@@ -13,7 +13,7 @@ import { ProfileMenu } from "@/components/layout/profile-menu";
 import { Button } from "@/components/ui/button";
 import { useSidebarOptional } from "@/components/ui/sidebar";
 
-import logo from "../../../public/Synapse.svg";
+import logo from "../../../public/synapse.svg";
 
 export function AppHeader() {
   const sidebar = useSidebarOptional();
@@ -62,6 +62,7 @@ export function AppHeader() {
 
           <span className="truncate text-base font-semibold tracking-tight">
             Synapse
+            <h1 className="text-sm text-muted">workspaces</h1>
           </span>
         </Link>
       </div>

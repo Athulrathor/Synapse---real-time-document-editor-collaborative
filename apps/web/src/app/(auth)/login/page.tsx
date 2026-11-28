@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeClosed, LoaderCircle } from "lucide-react";
 
-import Synapse from "../../../../public/Synapse.svg";
+import Synapse from "../../../../public/synapse.svg";
 
 import { refreshAccessToken } from "@/apis/api-client";
 import { useAuthStore } from "@/stores/auth-store-ui";
@@ -169,10 +169,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
-      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
+    <div className="flex w-full items-center justify-center bg-background text-foreground">
+      <section className="flex w-full flex-col justify-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-6 sm:py-6">
         {/* Header */}
-        <header className="mb-8 space-y-3 text-center">
+        <header className="mb-6 space-y-3 text-center">
           <div className="mx-auto flex size-14 items-center justify-center rounded-xl bg-muted">
             <Image
               src={Synapse}
@@ -194,8 +194,8 @@ export default function LoginPage() {
         </header>
 
         {/* Login form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-2">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-1">
             <Label htmlFor="email">Email address</Label>
 
             <Input
@@ -213,7 +213,7 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1">
             <Label htmlFor="password">Password</Label>
 
             <div className="relative">

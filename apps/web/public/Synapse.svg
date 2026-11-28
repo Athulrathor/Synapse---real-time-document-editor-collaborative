@@ -6,7 +6,7 @@
   <circle cx="66" cy="55" r="5.5" fill="#378ADD"/>
   <circle cx="40" cy="70" r="5.5" fill="#D4537E"/>
   <circle cx="14" cy="55" r="5.5" fill="#639922"/>
-  <circle cx="14" cy="25" r="5.5" fill="#7F77DD"/>
+  <circle cx="14" cy="25" r="5.5" fill="#ffffff"/>
   <rect x="29" y="26" width="22" height="28" rx="4" fill="#534AB7"/>
   <path d="M34 34 H46 M34 40 H46 M34 46 H40" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
   <rect x="43" y="43" width="2.5" height="7" rx="1.25" fill="#EF9F27"/>

@@ -82,8 +82,8 @@ export default function GoogleCallbackPage() {
   }
 
   return (
-    <main className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
-      <section className="flex min-h-svh w-full flex-col items-center justify-center gap-3 px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-10">
+    <main className="flexw-full items-center justify-center bg-background text-foreground">
+      <section className="flex w-full flex-col items-center justify-center gap-3 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-10">
         {status === "success" ? (
           <CheckCircle2 className="size-8 text-primary" />
         ) : (

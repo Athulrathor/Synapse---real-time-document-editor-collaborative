@@ -156,8 +156,8 @@ export default function RegisterPage() {
   const isDisabled = isSubmitting || status === "success";
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
-      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
+    <div className="flex w-full items-center justify-center bg-background text-foreground">
+      <section className="flex w-full flex-col justify-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <header className="mb-7 space-y-2 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">

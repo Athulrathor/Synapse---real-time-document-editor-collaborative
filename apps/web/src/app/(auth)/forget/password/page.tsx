@@ -41,8 +41,6 @@ export default function ForgotPasswordPage() {
     try {
       const result = await authService.forgotPassword(normalizedEmail);
 
-      console.log(result);
-
       setMessage(
         "If an account exists for this email, password-reset instructions will be sent.",
       );
@@ -63,8 +61,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
-      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
+    <div className="flex w-full items-center justify-center bg-background text-foreground">
+      <section className="flex w-full flex-col justify-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <header className="mb-8 space-y-3">
           <div className="flex size-12 items-center justify-center rounded-xl bg-muted">

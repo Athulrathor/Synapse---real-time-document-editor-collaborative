@@ -124,7 +124,7 @@ export default function ResetPasswordPage() {
 
   if (resetToken === undefined) {
     return (
-      <div className="flex min-h-svh w-full items-center justify-center bg-background px-5 text-foreground">
+      <div className="flexw-full items-center justify-center bg-background px-5 text-foreground">
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" />
           Checking your reset session...
@@ -135,8 +135,8 @@ export default function ResetPasswordPage() {
 
   if (!resetToken && !success) {
     return (
-      <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
-        <section className="flex min-h-svh w-full flex-col items-center justify-center px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
+      <div className="flex w-full items-center justify-center bg-background text-foreground">
+        <section className="flex min-h-svh w-full flex-col items-center justify-center text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-muted">
             <LockKeyhole className="size-6 text-muted-foreground" />
           </div>
@@ -159,15 +159,15 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
-      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
+    <div className="flex w-full items-center justify-center bg-background text-foreground">
+      <section className="flex w-full flex-col justify-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
-        <div className="space-y-3">
+        <div className="space-y-2">
           <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
             <LockKeyhole className="size-6 text-primary" />
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <h1 className="text-2xl font-semibold tracking-tight">
               Create a new password
             </h1>

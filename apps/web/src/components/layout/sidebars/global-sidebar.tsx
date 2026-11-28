@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-import Synapse from "../../../../public/Synapse.svg";
+import Synapse from "../../../../public/synapse.svg";
 
 import { useAuthStore } from "@/stores/auth-store-ui";
 import { env } from "@/libs/env";
