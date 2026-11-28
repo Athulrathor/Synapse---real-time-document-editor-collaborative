@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeClosed, LoaderCircle } from "lucide-react";
 
-import Synapse from "../../../../public/synapse.svg";
+import Synapse from "../../../../public/logo.svg";
 
 import { refreshAccessToken } from "@/apis/api-client";
 import { useAuthStore } from "@/stores/auth-store-ui";

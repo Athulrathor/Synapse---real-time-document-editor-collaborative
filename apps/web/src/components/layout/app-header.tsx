@@ -13,7 +13,7 @@ import { ProfileMenu } from "@/components/layout/profile-menu";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "../ui/sidebar";
 
-import logo from "../../../public/synapse.svg";
+import logo from "../../../public/logo.svg";
 
 export function AppHeader() {
   const sidebar = useSidebar();
