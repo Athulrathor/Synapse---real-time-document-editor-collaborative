@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 
-import Synapse from "../../../../public/synapse.svg";
+import synapse from "../../../../public/synapse.svg";
 
 import { useAuthStore } from "@/stores/auth-store-ui";
 import { env } from "@/libs/env";
@@ -100,7 +100,7 @@ export function GlobalSidebar() {
               >
                 <Link href="/dashboard">
                   <Image
-                    src={Synapse}
+                    src={synapse}
                     alt="Synapse"
                     width={36}
                     height={36}
