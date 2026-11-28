@@ -17,6 +17,7 @@ export class EmailProcessor extends WorkerHost {
   }
 
   async process(job: Job<EmailJob>): Promise<void> {
+    console.log(job);
     switch (job.data.type) {
       case 'verification': {
         const token = await this.encryptionService.decrypt(job.data.token);

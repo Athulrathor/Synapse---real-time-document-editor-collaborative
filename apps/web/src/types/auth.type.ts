@@ -13,7 +13,7 @@ export interface RegisterInput {
 
 export interface ResetPasswordInput {
   resetToken: string;
-  password: string;
+  confirmPassword: string;
   newPassword: string;
 }
 

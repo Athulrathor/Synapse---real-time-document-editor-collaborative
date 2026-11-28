@@ -1,15 +1,9 @@
-
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  CheckCircle2,
-  LoaderCircle,
-  Mail,
-} from "lucide-react";
+import { AlertCircle, CheckCircle2, LoaderCircle, Mail } from "lucide-react";
 
 import { authService } from "@/apis/auth-api";
 import { Button } from "@/components/ui/button";
@@ -31,9 +25,7 @@ function VerifyEmailContent() {
   const token = searchParams.get("token")?.trim() ?? "";
 
   const [status, setStatus] = useState<VerificationStatus>("checking");
-  const [message, setMessage] = useState(
-    "Verifying your email address...",
-  );
+  const [message, setMessage] = useState("Verifying your email address...");
   const [attempt, setAttempt] = useState(0);
 
   const verificationRequestRef = useRef<{
@@ -41,9 +33,7 @@ function VerifyEmailContent() {
     promise: ReturnType<typeof authService.verifyEmail>;
   } | null>(null);
 
-  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -108,8 +98,8 @@ function VerifyEmailContent() {
 
   if (!token) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
-        <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center sm:p-8">
+      <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+        <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10">
             <Mail className="size-6 text-primary" />
           </div>
@@ -120,8 +110,8 @@ function VerifyEmailContent() {
 
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             If your registration was successful, we&apos;ve queued a
-            verification email for your address. Open that email and follow
-            its verification link to activate your account.
+            verification email for your address. Open that email and follow its
+            verification link to activate your account.
           </p>
 
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
@@ -130,11 +120,11 @@ function VerifyEmailContent() {
           </p>
 
           <div className="mt-7 flex flex-col gap-3">
-            <Button asChild className="w-full">
+            <Button asChild className="h-11 w-full">
               <Link href="/login">Go to sign in</Link>
             </Button>
 
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" className="h-11 w-full">
               <Link href="/register">Back to registration</Link>
             </Button>
           </div>
@@ -148,8 +138,8 @@ function VerifyEmailContent() {
   const isError = status === "error";
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center sm:p-8">
+    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         <div
           className={`mx-auto flex size-14 items-center justify-center rounded-full ${
             isSuccess
@@ -195,20 +185,20 @@ function VerifyEmailContent() {
           <div className="mt-7 flex flex-col gap-3">
             <Button
               type="button"
-              className="w-full"
+              className="h-11 w-full"
               onClick={retryVerification}
             >
               Try verification again
             </Button>
 
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" className="h-11 w-full">
               <Link href="/login">Return to sign in</Link>
             </Button>
           </div>
         )}
 
         {isSuccess && (
-          <Button asChild className="mt-7 w-full">
+          <Button asChild className="mt-7 h-11 w-full">
             <Link href="/login?verified=1">Continue to sign in</Link>
           </Button>
         )}
@@ -221,7 +211,7 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <div className="flex min-h-svh w-full items-center justify-center bg-background px-5">
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" />
             Loading email verification...

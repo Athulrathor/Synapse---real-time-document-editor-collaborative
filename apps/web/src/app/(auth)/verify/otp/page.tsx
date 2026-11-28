@@ -1,10 +1,14 @@
-
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
+import {
+  CheckCircle2,
+  LoaderCircle,
+  RefreshCcw,
+  ShieldCheck,
+} from "lucide-react";
 
 import { authService } from "@/apis/auth-api";
 
@@ -17,15 +21,49 @@ export default function VerifyOtpPage() {
   const searchParams = useSearchParams();
 
   const submittingRef = useRef(false);
-  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [coolTimer, setCoolTimer] = useState(() => {
+    const urlExpiry = searchParams.get("expireAt") ?? "";
+    const storedExpiry =
+      typeof window === "undefined"
+        ? ""
+        : (window.sessionStorage.getItem("synapse-otp-expires-at") ?? "");
+    const expiry = storedExpiry || urlExpiry;
+
+    return expiry && Number.isFinite(new Date(expiry).getTime()) ? expiry : "";
+  });
+  const [timerNow, setTimerNow] = useState(0);
+  const timerReady = timerNow > 0;
+
+  useEffect(() => {
+    const interval = setInterval(() => setTimerNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (coolTimer && Number.isFinite(new Date(coolTimer).getTime())) {
+      sessionStorage.setItem("synapse-otp-expires-at", coolTimer);
+    }
+  }, [coolTimer]);
+
+  const reSendIconRotater = useRef<SVGSVGElement | null>(null);
+
+  function formatCountdown(expiresAt: string, now = timerNow): string {
+    const remainingMs = Math.max(0, new Date(expiresAt).getTime() - now);
+
+    const totalSeconds = Math.ceil(remainingMs / 1000);
+
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
 
   useEffect(() => {
     return () => {
@@ -71,21 +109,13 @@ export default function VerifyOtpPage() {
       }
 
       // Keep sensitive reset credentials out of the URL.
-      sessionStorage.setItem(
-        "synapse-password-reset-token",
-        result.resetToken,
-      );
+      sessionStorage.setItem("synapse-password-reset-token", result.resetToken);
 
-      sessionStorage.setItem(
-        "synapse-password-reset-email",
-        normalizedEmail,
-      );
+      sessionStorage.setItem("synapse-password-reset-email", normalizedEmail);
 
       setSuccess("Code verified. Redirecting you to reset your password...");
 
-      redirectTimerRef.current = setTimeout(() => {
-        router.replace("/reset-password");
-      }, 900);
+      router.replace("/reset/password");
     } catch (err: unknown) {
       setError(
         err instanceof Error
@@ -98,9 +128,54 @@ export default function VerifyOtpPage() {
     }
   }
 
+  const handleReturnToSignIn = () => {
+    setEmail("");
+    setCoolTimer("");
+
+    router.push("/login");
+  };
+
+  async function onResend() {
+    if (loading || timeLeft !== "00:00") return;
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const result = await authService.forgotPassword(normalizedEmail);
+
+      const expiry = result as string;
+
+      setCoolTimer(expiry);
+
+      sessionStorage.setItem("synapse-otp-expires-at", expiry);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to process your request. Please try again.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const handleResend = async () => {
+    if (reSendIconRotater.current) {
+      reSendIconRotater.current.style.transform = "rotate(180deg)";
+      reSendIconRotater.current.style.transition = "transform 0.3s ease";
+    }
+
+    await onResend();
+  };
+
+  const timeLeft = coolTimer ? formatCountdown(coolTimer, timerNow) : "00:00";
+
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <div className="space-y-3">
           <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
@@ -113,8 +188,8 @@ export default function VerifyOtpPage() {
             </h1>
 
             <p className="text-sm leading-6 text-muted-foreground">
-              Enter the email address and six-digit code you received.
-              The code expires after five minutes.
+              Enter the email address and six-digit code you received. The code
+              expires after five minutes.
             </p>
           </div>
         </div>
@@ -134,6 +209,7 @@ export default function VerifyOtpPage() {
               onChange={(event) => setEmail(event.target.value)}
               disabled={loading}
               placeholder="you@example.com"
+              className="h-11 text-base sm:text-sm"
             />
           </div>
 
@@ -177,9 +253,28 @@ export default function VerifyOtpPage() {
             </div>
           )}
 
+          <div className="flex w-full justify-end items-center">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!timerReady || loading || timeLeft !== "00:00"}
+              onClick={handleResend}
+              className="h-9 flex items-center justify-center gap-2 px-4"
+            >
+              {!timerReady ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <>
+                  <RefreshCcw ref={reSendIconRotater} size={14} />
+                  {timeLeft !== "00:00" ? timeLeft : "Resend OTP"}
+                </>
+              )}
+            </Button>
+          </div>
+
           <Button
             type="submit"
-            className="w-full"
+            className="h-11 w-full"
             disabled={loading || !!success}
           >
             {loading ? (
@@ -196,14 +291,8 @@ export default function VerifyOtpPage() {
         {/* Links */}
         <div className="mt-6 flex flex-col gap-3 text-center text-sm">
           <Link
-            href={`/forgot-password?email=${encodeURIComponent(email.trim())}`}
-            className="font-medium text-primary hover:underline"
-          >
-            Request another reset code
-          </Link>
-
-          <Link
-            href="/login"
+            onClick={handleReturnToSignIn}
+            href={"/login"}
             className="text-muted-foreground hover:text-foreground"
           >
             Return to sign in

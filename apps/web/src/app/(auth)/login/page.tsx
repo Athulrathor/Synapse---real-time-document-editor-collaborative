@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -15,6 +14,7 @@ import { useAuthStore } from "@/stores/auth-store-ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { env } from "@/libs/env";
 
 function getErrorMessage(data: unknown): string {
   if (typeof data === "string") {
@@ -65,7 +65,7 @@ export default function LoginPage() {
 
     setError("");
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    const apiUrl = env.urls.apiUrl;
 
     if (!apiUrl) {
       setError("Authentication service is not configured.");
@@ -169,8 +169,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <header className="mb-8 space-y-3 text-center">
           <div className="mx-auto flex size-14 items-center justify-center rounded-xl bg-muted">
@@ -209,7 +209,7 @@ export default function LoginPage() {
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
               disabled={loading}
-              className="text-base sm:text-sm"
+              className="h-11 text-base sm:text-sm"
             />
           </div>
 
@@ -227,7 +227,7 @@ export default function LoginPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
                 disabled={loading}
-                className="pr-11 text-base sm:text-sm"
+                className="h-11 pr-11 text-base sm:text-sm"
               />
 
               <button
@@ -248,7 +248,7 @@ export default function LoginPage() {
 
             <div className="text-right">
               <Link
-                href="/forgot-password"
+                href="/forget/password"
                 className="text-sm font-medium text-primary hover:underline"
               >
                 Forgot password?
@@ -265,11 +265,7 @@ export default function LoginPage() {
             </div>
           )}
 
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={loading}
-          >
+          <Button type="submit" className="h-11 w-full" disabled={loading}>
             {loading && !oauthProcessing ? (
               <>
                 <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
@@ -294,15 +290,11 @@ export default function LoginPage() {
         <Button
           type="button"
           variant="outline"
-          className="w-full"
+          className="h-11 w-full"
           onClick={handleGoogleLogin}
           disabled={loading}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 48 48"
-            className="size-5"
-          >
+          <svg aria-hidden="true" viewBox="0 0 48 48" className="size-5">
             <path
               fill="#EA4335"
               d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.5 13.3l7.8 6.1C12.2 13.6 17.6 9.5 24 9.5Z"
@@ -320,7 +312,6 @@ export default function LoginPage() {
               d="M24 48c6.2 0 11.5-2 15.3-6.6l-7.4-5.7c-2 1.4-4.6 2.3-7.9 2.3-6.4 0-11.8-4.1-13.7-9.9l-7.8 6.1C6.5 42.6 14.6 48 24 48Z"
             />
           </svg>
-
           Continue with Google
         </Button>
 

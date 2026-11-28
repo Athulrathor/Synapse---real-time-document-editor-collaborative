@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -53,10 +52,10 @@ export default function GoogleCallbackPage() {
 
   if (status === "error") {
     return (
-      <main className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
+      <main className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
         <section
           role="alert"
-          className="w-full max-w-md space-y-5 rounded-xl border bg-card p-6 text-center sm:p-8"
+          className="flex min-h-svh w-full flex-col items-center justify-center space-y-5 px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8"
         >
           <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-destructive/10">
             <XCircle className="size-6 text-destructive" />
@@ -67,14 +66,12 @@ export default function GoogleCallbackPage() {
               Google sign-in failed
             </h1>
 
-            <p className="text-sm leading-6 text-muted-foreground">
-              {message}
-            </p>
+            <p className="text-sm leading-6 text-muted-foreground">{message}</p>
           </div>
 
           <Button
             type="button"
-            className="w-full"
+            className="h-11 w-full"
             onClick={() => router.replace("/login")}
           >
             Back to login
@@ -85,20 +82,20 @@ export default function GoogleCallbackPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center bg-background px-4 py-10">
-      <div className="flex flex-col items-center gap-3 text-center">
+    <main className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col items-center justify-center gap-3 px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-10">
         {status === "success" ? (
           <CheckCircle2 className="size-8 text-primary" />
         ) : (
           <LoaderCircle className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
         )}
 
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm leading-6 text-muted-foreground">
           {status === "success"
             ? "Sign-in successful. Returning to Synapse..."
             : "Completing Google sign-in..."}
         </p>
-      </div>
+      </section>
     </main>
   );
 }

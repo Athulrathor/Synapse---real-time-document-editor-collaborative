@@ -120,43 +120,43 @@ export class AuthService {
   }
 
   private mapGoogleUser(user: {
-  id: string;
-  email: string;
-  name: string;
-  status: UserStatus;
-  createdAt: Date;
-  auth: { id: string; emailVerified: boolean } | null;
-  avatar: {
     id: string;
+    email: string;
     name: string;
-    path: string;
-    fileId: string;
-  } | null;
-}): LoginsResponse['user'] {
-  return {
-    id: user.id,
-    email: user.email,
-    name: user.name,
-    status: user.status,
-    createdAt: user.createdAt,
+    status: UserStatus;
+    createdAt: Date;
+    auth: { id: string; emailVerified: boolean } | null;
+    avatar: {
+      id: string;
+      name: string;
+      path: string;
+      fileId: string;
+    } | null;
+  }): LoginsResponse['user'] {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      status: user.status,
+      createdAt: user.createdAt,
 
-    auth: user.auth
-      ? {
-          id: user.auth.id,
-          emailVerified: user.auth.emailVerified,
-        }
-      : undefined,
+      auth: user.auth
+        ? {
+            id: user.auth.id,
+            emailVerified: user.auth.emailVerified,
+          }
+        : undefined,
 
-    avatar: user.avatar
-      ? {
-          id: user.avatar.id,
-          name: user.avatar.name,
-          path: user.avatar.path,
-          fileId: user.avatar.fileId,
-        }
-      : undefined,
-  };
-}
+      avatar: user.avatar
+        ? {
+            id: user.avatar.id,
+            name: user.avatar.name,
+            path: user.avatar.path,
+            fileId: user.avatar.fileId,
+          }
+        : undefined,
+    };
+  }
 
   constructor(
     private readonly authRepository: AuthRepository,
@@ -697,7 +697,7 @@ export class AuthService {
     return;
   }
 
-  async forgetPassword(dto: ForgotPasswordDto): Promise<void> {
+  async forgetPassword(dto: ForgotPasswordDto): Promise<string | undefined> {
     const { email } = dto;
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -713,6 +713,8 @@ export class AuthService {
     const tokenHash = await this.tokenService.hashToken(otp);
 
     const encryptedOtp = await this.encrytionService.encrypt(otp);
+
+    const expiresAt = new Date(Date.now() + 300 * 1000);
 
     await this.passwordResetRepository.save(tokenHash, user.id, 300);
 
@@ -741,7 +743,7 @@ export class AuthService {
       });
     }
 
-    return;
+    return expiresAt.toISOString();
   }
 
   async verifyResetPasswordOtp(data: {
@@ -842,213 +844,25 @@ export class AuthService {
     return;
   }
 
-  // async resolveGoogleUser(profile: GoogleUserProfile) {
-  //   // 1. Find an existing Google account.
-  //   const existingGoogleAccount =
-  //     await this.googleAccountRepository.findByGoogleId(profile.googleId);
-
-  //   if (existingGoogleAccount) {
-  //     if (existingGoogleAccount.user.status !== UserStatus.ACTIVE) {
-  //       throw new AppException({
-  //         code: 'ACCOUNT_UNAVAILABLE',
-  //         message: 'This account is unavailable.',
-  //         status: HttpStatus.FORBIDDEN,
-  //       });
-  //     }
-
-  //     return existingGoogleAccount.user;
-  //   }
-
-  //   // 2. Require a verified Google email.
-  //   if (!profile.emailVerified) {
-  //     throw new AppException({
-  //       code: 'GOOGLE_EMAIL_NOT_VERIFIED',
-  //       message: 'Your Google email must be verified.',
-  //       status: HttpStatus.FORBIDDEN,
-  //     });
-  //   }
-
-  //   // 3. Do not silently link Google to an existing account.
-  //   const existingUser = await this.userRepository.findByEmailWithAuth(
-  //     profile.email,
-  //   );
-
-  //   if (existingUser) {
-  //     throw new AppException({
-  //       code: 'GOOGLE_ACCOUNT_LINK_REQUIRED',
-  //       message:
-  //         'An account with this email already exists. Sign in using your existing method before linking Google.',
-  //       status: HttpStatus.CONFLICT,
-  //     });
-  //   }
-
-  //   // 4. Download and upload the avatar only when creating a new user.
-  //   let uploadedAvatar: {
-  //     fileId: string;
-  //     filePath: string;
-  //     name: string;
-  //   } | null = null;
-
-  //   if (profile.avatarUrl) {
-  //     try {
-  //       const avatarBuffer = await this.downloadGoogleAvatar(profile.avatarUrl);
-
-  //       if (avatarBuffer) {
-  //         const avatarFileName = `google-avatar-${profile.googleId}.jpg`;
-
-  //         uploadedAvatar = (await this.imagekitService.uploadAvatar(
-  //           avatarBuffer,
-  //           avatarFileName,
-  //         )) as {
-  //           fileId: string;
-  //           filePath: string;
-  //           name: string;
-  //         };
-  //       }
-  //     } catch {
-  //       // Avatar upload is optional; authentication can continue without it.
-  //       uploadedAvatar = null;
-  //     }
-  //   }
-
-  //   // 5. Create the user and related records atomically.
-  //   try {
-  //     return await this.prisma.$transaction(async (tx: PrismaTransaction) => {
-  //       const user = await tx.user.create({
-  //         data: {
-  //           email: profile.email,
-  //           name: profile.name,
-  //           status: UserStatus.ACTIVE,
-  //         },
-  //       });
-
-  //       const auth = await tx.userAuth.create({
-  //         data: {
-  //           userId: user.id,
-  //           passwordHash: null,
-  //           emailVerified: profile.emailVerified,
-  //         },
-  //       });
-
-  //       const google = await tx.googleAccount.create({
-  //         data: {
-  //           userId: user.id,
-  //           googleId: profile.googleId,
-  //           email: profile.email,
-  //           emailVerified: profile.emailVerified,
-  //         },
-  //       });
-
-  //       const avatar = uploadedAvatar
-  //         ? await tx.avatar.create({
-  //             data: {
-  //               name: uploadedAvatar.name,
-  //               fileId: uploadedAvatar.fileId,
-  //               path: uploadedAvatar.filePath,
-  //               userId: user.id,
-  //             },
-  //           })
-  //         : null;
-
-  //       return {
-  //         id: user.id,
-  //         email: user.email,
-  //         name: user.name,
-  //         status: user.status,
-  //         createdAt: user.createdAt,
-  //         auth: {
-  //           id: auth.id,
-  //           emailVerified: auth.emailVerified,
-  //         },
-  //         avatar: avatar
-  //           ? {
-  //               id: avatar.id,
-  //               name: avatar.name,
-  //               path: avatar.path,
-  //               fileId: avatar.fileId,
-  //             }
-  //           : null,
-  //         googleAccount: {
-  //           id: google.id,
-  //           googleId: google.googleId,
-  //         },
-  //       };
-  //     });
-  //   } catch (error) {
-  //     // Clean up the external file if the database transaction fails.
-  //     if (uploadedAvatar) {
-  //       try {
-  //         await this.imagekitService.deleteImage(uploadedAvatar.fileId);
-  //       } catch (cleanupError) {
-  //         console.error(
-  //           'Failed to clean up orphaned Google avatar:',
-  //           cleanupError,
-  //         );
-  //       }
-  //     }
-
-  //     // Preserve intentional application errors.
-  //     if (error instanceof AppException) {
-  //       throw error;
-  //     }
-
-  //     // Avoid misreporting database failures as avatar upload failures.
-  //     console.error('Failed to create Google user:', error);
-
-  //     throw new AppException({
-  //       code: 'GOOGLE_USER_CREATION_FAILED',
-  //       message: 'Unable to create your account with Google.',
-  //       status: HttpStatus.INTERNAL_SERVER_ERROR,
-  //     });
-  //   }
-  // }
-
-  // async generateGoogleOAuthState(): Promise<string> {
-  //   const state = await this.tokenService.generateRandomToken(32);
-
-  //   const created = await this.verificationRepository.createGoogleOAuthState(
-  //     state,
-  //     300,
-  //   );
-
-  //   if (!created) {
-  //     throw new AppException({
-  //       code: '',
-  //       message: 'Failed to initialize Google authentication.',
-  //       status: HttpStatus.INTERNAL_SERVER_ERROR,
-  //     });
-  //   }
-
-  //   return state;
-  // }
-
-  // async consumeGoogleOAuthState(state: string): Promise<boolean> {
-  //   if (!state || state.length > 256) {
-  //     return false;
-  //   }
-
-  //   return this.verificationRepository.consumeGoogleOAuthState(state);
-  // }
-
   private async resolveGoogleUser(
-  profile: GoogleUserProfile,
-): Promise<LoginsResponse['user']> {
-  const googleId = profile.googleId?.trim();
-  const email = profile.email?.trim().toLowerCase();
-  const emailVerified = profile.emailVerified;
+    profile: GoogleUserProfile,
+  ): Promise<LoginsResponse['user']> {
+    const googleId = profile.googleId?.trim();
+    const email = profile.email?.trim().toLowerCase();
+    const emailVerified = profile.emailVerified;
 
-  // 1. Validate Google profile
-  if (!googleId || !email || !emailVerified) {
-    throw new AppException({
-      code: 'INVALID_GOOGLE_PROFILE',
-      message: 'Google account information is invalid or email is not verified.',
-      status: HttpStatus.UNAUTHORIZED,
-    });
-  }
+    // 1. Validate Google profile
+    if (!googleId || !email || !emailVerified) {
+      throw new AppException({
+        code: 'INVALID_GOOGLE_PROFILE',
+        message:
+          'Google account information is invalid or email is not verified.',
+        status: HttpStatus.UNAUTHORIZED,
+      });
+    }
 
-  // 2. Check whether Google account is already linked
-  const existingGoogleAccount =
-    await this.prisma.googleAccount.findUnique({
+    // 2. Check whether Google account is already linked
+    const existingGoogleAccount = await this.prisma.googleAccount.findUnique({
       where: { googleId },
       include: {
         user: {
@@ -1061,111 +875,111 @@ export class AuthService {
       },
     });
 
-  if (existingGoogleAccount) {
-    if (existingGoogleAccount.user.status !== 'ACTIVE') {
+    if (existingGoogleAccount) {
+      if (existingGoogleAccount.user.status !== 'ACTIVE') {
+        throw new AppException({
+          code: 'ACCOUNT_INACTIVE',
+          message: 'Your account is inactive.',
+          status: HttpStatus.FORBIDDEN,
+        });
+      }
+
+      return this.mapGoogleUser(existingGoogleAccount.user);
+    }
+
+    // 3. Do not automatically link accounts using email
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existingUser) {
       throw new AppException({
-        code: 'ACCOUNT_INACTIVE',
-        message: 'Your account is inactive.',
-        status: HttpStatus.FORBIDDEN,
+        code: 'GOOGLE_ACCOUNT_LINK_REQUIRED',
+        message:
+          'An account with this email already exists. Please sign in and link your Google account.',
+        status: HttpStatus.CONFLICT,
       });
     }
 
-    return this.mapGoogleUser(existingGoogleAccount.user);
-  }
+    // 4. Download and upload Google avatar for a new user
+    let uploadedAvatar: {
+      fileId: string;
+      path: string;
+      name: string;
+    } | null = null;
 
-  // 3. Do not automatically link accounts using email
-  const existingUser = await this.prisma.user.findUnique({
-    where: { email },
-  });
+    if (profile.avatarUrl) {
+      try {
+        const buffer = await this.downloadGoogleAvatar(profile.avatarUrl);
 
-  if (existingUser) {
-    throw new AppException({
-      code: 'GOOGLE_ACCOUNT_LINK_REQUIRED',
-      message: 'An account with this email already exists. Please sign in and link your Google account.',
-      status: HttpStatus.CONFLICT,
-    });
-  }
+        if (buffer) {
+          const uploaded = await this.imagekitService.uploadAvatar(
+            buffer,
+            `google-avatar-${googleId}.jpg`,
+          );
 
-  // 4. Download and upload Google avatar for a new user
-  let uploadedAvatar: {
-    fileId: string;
-    path: string;
-    name: string;
-  } | null = null;
+          const { fileId, filePath, name } = uploaded;
 
-if (profile.avatarUrl) {
-  try {
-    const buffer = await this.downloadGoogleAvatar(profile.avatarUrl);
-
-    if (buffer) {
-      const uploaded = await this.imagekitService.uploadAvatar(
-        buffer,
-        `google-avatar-${googleId}.jpg`,
-      );
-
-      const { fileId, filePath, name } = uploaded;
-
-      if (fileId && filePath && name) {
-        uploadedAvatar = {
-          fileId,
-          path: filePath,
-          name,
-        };
+          if (fileId && filePath && name) {
+            uploadedAvatar = {
+              fileId,
+              path: filePath,
+              name,
+            };
+          }
+        }
+      } catch (error) {
+        this.logError(error);
+        uploadedAvatar = null;
       }
     }
-  } catch (error) {
-    this.logError(error);
-    uploadedAvatar = null;
-  }
-}
 
-  // 5. Create user and related records atomically
-  try {
-    const user = await this.prisma.$transaction(async (tx) => {
-      return tx.user.create({
-        data: {
-          email,
-          name: profile.name?.trim() || email.split('@')[0],
-          status: 'ACTIVE',
+    // 5. Create user and related records atomically
+    try {
+      const user = await this.prisma.$transaction(async (tx) => {
+        return tx.user.create({
+          data: {
+            email,
+            name: profile.name?.trim() || email.split('@')[0],
+            status: 'ACTIVE',
 
-          auth: {
-            create: {
-              passwordHash: null,
-              emailVerified: true,
-            },
-          },
-
-          googleAccount: {
-            create: {
-              googleId,
-              email,
-              emailVerified: true,
-            },
-          },
-
-          ...(uploadedAvatar && {
-            avatar: {
+            auth: {
               create: {
-                name: uploadedAvatar.name,
-                fileId: uploadedAvatar.fileId,
-                path: uploadedAvatar.path,
+                passwordHash: null,
+                emailVerified: true,
               },
             },
-          }),
-        },
-        include: {
-          auth: true,
-          avatar: true,
-          googleAccount: true,
-        },
-      });
-    });
 
-    return this.mapGoogleUser(user);
-  } catch (error) {
-    // 6. Handle concurrent Google login requests
-    const linkedAccount =
-      await this.prisma.googleAccount.findUnique({
+            googleAccount: {
+              create: {
+                googleId,
+                email,
+                emailVerified: true,
+              },
+            },
+
+            ...(uploadedAvatar && {
+              avatar: {
+                create: {
+                  name: uploadedAvatar.name,
+                  fileId: uploadedAvatar.fileId,
+                  path: uploadedAvatar.path,
+                },
+              },
+            }),
+          },
+          include: {
+            auth: true,
+            avatar: true,
+            googleAccount: true,
+          },
+        });
+      });
+
+      return this.mapGoogleUser(user);
+    } catch (error) {
+      // 6. Handle concurrent Google login requests
+      const linkedAccount = await this.prisma.googleAccount.findUnique({
         where: { googleId },
         include: {
           user: {
@@ -1178,46 +992,47 @@ if (profile.avatarUrl) {
         },
       });
 
-    // This request's uploaded image was not used by the concurrent request.
-    if (uploadedAvatar) {
-      try {
-        await this.imagekitService.deleteImage(uploadedAvatar.fileId);
-      } catch (cleanupError) {
-        console.error(
-          'Failed to clean up unused Google avatar:',
-          cleanupError,
-        );
+      // This request's uploaded image was not used by the concurrent request.
+      if (uploadedAvatar) {
+        try {
+          await this.imagekitService.deleteImage(uploadedAvatar.fileId);
+        } catch (cleanupError) {
+          console.error(
+            'Failed to clean up unused Google avatar:',
+            cleanupError,
+          );
+        }
       }
-    }
 
-    if (linkedAccount) {
-      if (linkedAccount.user.status !== 'ACTIVE') {
+      if (linkedAccount) {
+        if (linkedAccount.user.status !== 'ACTIVE') {
+          throw new AppException({
+            code: 'ACCOUNT_INACTIVE',
+            message: 'Your account is inactive.',
+            status: HttpStatus.FORBIDDEN,
+          });
+        }
+
+        return this.mapGoogleUser(linkedAccount.user);
+      }
+
+      // 7. Check if another request created the email account
+      const userByEmail = await this.prisma.user.findUnique({
+        where: { email },
+      });
+
+      if (userByEmail) {
         throw new AppException({
-          code: 'ACCOUNT_INACTIVE',
-          message: 'Your account is inactive.',
-          status: HttpStatus.FORBIDDEN,
+          code: 'GOOGLE_ACCOUNT_LINK_REQUIRED',
+          message:
+            'An account with this email already exists. Please sign in and link your Google account.',
+          status: HttpStatus.CONFLICT,
         });
       }
 
-      return this.mapGoogleUser(linkedAccount.user);
+      throw error;
     }
-
-    // 7. Check if another request created the email account
-    const userByEmail = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (userByEmail) {
-      throw new AppException({
-        code: 'GOOGLE_ACCOUNT_LINK_REQUIRED',
-        message: 'An account with this email already exists. Please sign in and link your Google account.',
-        status: HttpStatus.CONFLICT,
-      });
-    }
-
-    throw error;
   }
-}
 
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
     const { currentPassword, newPassword, confirmPassword } = dto;

@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -11,12 +10,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Eye,
-  EyeOff,
-  LoaderCircle,
-  UserRound,
-} from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, UserRound } from "lucide-react";
 
 import { authService } from "@/apis/auth-api";
 
@@ -162,8 +156,8 @@ export default function RegisterPage() {
   const isDisabled = isSubmitting || status === "success";
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <header className="mb-7 space-y-2 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -210,9 +204,7 @@ export default function RegisterPage() {
             />
 
             <div className="text-center">
-              <p className="text-sm font-medium">
-                Profile picture
-              </p>
+              <p className="text-sm font-medium">Profile picture</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 JPG, PNG, or WebP · Maximum 2 MB
               </p>
@@ -222,7 +214,6 @@ export default function RegisterPage() {
           {/* Name */}
           <div className="space-y-2">
             <Label htmlFor="name">Full name</Label>
-
             <Input
               id="name"
               autoComplete="name"
@@ -232,14 +223,13 @@ export default function RegisterPage() {
               onChange={(event) => setName(event.target.value)}
               disabled={isDisabled}
               placeholder="Your full name"
-              className="text-base sm:text-sm"
+              className="h-11 text-base sm:text-sm"
             />
           </div>
 
           {/* Email */}
           <div className="space-y-2">
             <Label htmlFor="email">Email address</Label>
-
             <Input
               id="email"
               type="email"
@@ -250,7 +240,7 @@ export default function RegisterPage() {
               onChange={(event) => setEmail(event.target.value)}
               disabled={isDisabled}
               placeholder="you@example.com"
-              className="text-base sm:text-sm"
+              className="h-11 text-base sm:text-sm"
             />
           </div>
 
@@ -270,7 +260,7 @@ export default function RegisterPage() {
                 onChange={(event) => setPassword(event.target.value)}
                 disabled={isDisabled}
                 placeholder="Create a password"
-                className="pr-11 text-base sm:text-sm"
+                className="h-11 pr-11 text-base sm:text-sm"
               />
 
               <button
@@ -305,11 +295,7 @@ export default function RegisterPage() {
           )}
 
           {/* Submit */}
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={isDisabled}
-          >
+          <Button type="submit" className="h-11 w-full" disabled={isDisabled}>
             {isSubmitting ? (
               <>
                 <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />

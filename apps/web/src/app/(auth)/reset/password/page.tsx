@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -44,9 +43,7 @@ export default function ResetPasswordPage() {
   const router = useRouter();
 
   const submittingRef = useRef(false);
-  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const resetToken = useSyncExternalStore(
     subscribeToResetToken,
@@ -98,8 +95,8 @@ export default function ResetPasswordPage() {
     try {
       const input: ResetPasswordInput = {
         resetToken,
-        password: newPassword,
         newPassword,
+        confirmPassword,
       };
 
       await authService.resetPassword(input);
@@ -127,7 +124,7 @@ export default function ResetPasswordPage() {
 
   if (resetToken === undefined) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center px-4">
+      <div className="flex min-h-svh w-full items-center justify-center bg-background px-5 text-foreground">
         <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" />
           Checking your reset session...
@@ -138,8 +135,8 @@ export default function ResetPasswordPage() {
 
   if (!resetToken && !success) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center px-4 py-10">
-        <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center sm:p-8">
+      <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+        <section className="flex min-h-svh w-full flex-col items-center justify-center px-5 py-8 text-center sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-muted">
             <LockKeyhole className="size-6 text-muted-foreground" />
           </div>
@@ -149,11 +146,11 @@ export default function ResetPasswordPage() {
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Your reset token is missing from this browser tab. Verify your
-            code again or request a new password-reset code.
+            Your reset token is missing from this browser tab. Verify your code
+            again or request a new password-reset code.
           </p>
 
-          <Button asChild className="mt-6 w-full">
+          <Button asChild className="mt-6 h-11 w-full">
             <Link href="/forgot-password">Request a new code</Link>
           </Button>
         </section>
@@ -162,8 +159,8 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <div className="space-y-3">
           <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
@@ -216,7 +213,7 @@ export default function ResetPasswordPage() {
                   onChange={(event) => setNewPassword(event.target.value)}
                   disabled={loading}
                   placeholder="Enter new password"
-                  className="pr-11 text-base sm:text-sm"
+                  className="h-11 pr-11 text-base sm:text-sm"
                 />
 
                 <button
@@ -237,9 +234,7 @@ export default function ResetPasswordPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword">
-                Confirm new password
-              </Label>
+              <Label htmlFor="confirmPassword">Confirm new password</Label>
 
               <Input
                 id="confirmPassword"
@@ -252,7 +247,7 @@ export default function ResetPasswordPage() {
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 disabled={loading}
                 placeholder="Confirm new password"
-                className="text-base sm:text-sm"
+                className="h-11 text-base sm:text-sm"
               />
             </div>
 
@@ -269,11 +264,7 @@ export default function ResetPasswordPage() {
               </div>
             )}
 
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={loading}
-            >
+            <Button type="submit" className="h-11 w-full" disabled={loading}>
               {loading ? (
                 <>
                   <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />

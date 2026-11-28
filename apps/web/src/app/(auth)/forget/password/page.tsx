@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -10,6 +9,7 @@ import { authService } from "@/apis/auth-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useRouter } from "next/navigation";
 
 export default function ForgotPasswordPage() {
   const submittingRef = useRef(false);
@@ -18,6 +18,8 @@ export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  const router = useRouter();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,10 +39,16 @@ export default function ForgotPasswordPage() {
     setMessage("");
 
     try {
-      await authService.forgotPassword(normalizedEmail);
+      const result = await authService.forgotPassword(normalizedEmail);
+
+      console.log(result);
 
       setMessage(
         "If an account exists for this email, password-reset instructions will be sent.",
+      );
+
+      router.push(
+        `/verify/otp?email=${encodeURIComponent(normalizedEmail)}&expireAt=${result ?? null}`,
       );
     } catch (err: unknown) {
       setError(
@@ -55,8 +63,8 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+    <div className="flex min-h-svh w-full items-center justify-center bg-background text-foreground">
+      <section className="flex min-h-svh w-full flex-col justify-center px-5 py-8 sm:min-h-0 sm:max-w-md sm:rounded-xl sm:border sm:bg-card sm:px-8 sm:py-8">
         {/* Header */}
         <header className="mb-8 space-y-3">
           <div className="flex size-12 items-center justify-center rounded-xl bg-muted">
@@ -91,7 +99,7 @@ export default function ForgotPasswordPage() {
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
               disabled={loading || Boolean(message)}
-              className="text-base sm:text-sm"
+              className="h-11 text-base sm:text-sm"
             />
           </div>
 
@@ -111,15 +119,13 @@ export default function ForgotPasswordPage() {
             >
               <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
 
-              <p className="text-sm leading-5 text-foreground">
-                {message}
-              </p>
+              <p className="text-sm leading-5 text-foreground">{message}</p>
             </div>
           )}
 
           <Button
             type="submit"
-            className="w-full"
+            className="h-11 w-full"
             disabled={loading || Boolean(message)}
           >
             {loading ? (
