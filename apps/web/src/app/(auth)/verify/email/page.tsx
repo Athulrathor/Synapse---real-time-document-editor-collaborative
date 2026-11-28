@@ -1,15 +1,20 @@
+
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { authService } from "@/apis/auth-api";
+import {
+  AlertCircle,
+  CheckCircle2,
+  LoaderCircle,
+  Mail,
+} from "lucide-react";
 
-type VerificationStatus =
-  | "checking"
-  | "loading"
-  | "success"
-  | "error";
+import { authService } from "@/apis/auth-api";
+import { Button } from "@/components/ui/button";
+
+type VerificationStatus = "checking" | "loading" | "success" | "error";
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim()) {
@@ -25,64 +30,54 @@ function VerifyEmailContent() {
 
   const token = searchParams.get("token")?.trim() ?? "";
 
-  const [status, setStatus] = useState<VerificationStatus>(
-    token ? "checking" : "checking",
-  );
-
+  const [status, setStatus] = useState<VerificationStatus>("checking");
   const [message, setMessage] = useState(
-    token
-      ? "Verifying your email address..."
-      : "Check your inbox for the verification link.",
+    "Verifying your email address...",
   );
-
   const [attempt, setAttempt] = useState(0);
 
-  // Prevent duplicate requests caused by React Strict Mode.
-  const requestKeyRef = useRef<string | null>(null);
-  const activeRef = useRef(true);
+  const verificationRequestRef = useRef<{
+    key: string;
+    promise: ReturnType<typeof authService.verifyEmail>;
+  } | null>(null);
+
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   useEffect(() => {
-    activeRef.current = true;
-
-    return () => {
-      activeRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!token) {
-      return;
-    }
-
-    const requestKey = `${token}:${attempt}`;
-
-    if (requestKeyRef.current === requestKey) {
-      return;
-    }
-
-    requestKeyRef.current = requestKey;
+    if (!token) return;
 
     let cancelled = false;
 
+    const requestKey = `${token}:${attempt}`;
+
+    // Reuse an in-flight request during Strict Mode effect re-runs.
+    if (verificationRequestRef.current?.key !== requestKey) {
+      verificationRequestRef.current = {
+        key: requestKey,
+        promise: authService.verifyEmail({ token }),
+      };
+    }
+
     async function verifyEmail() {
       try {
-        await authService.verifyEmail({ token });
+        await verificationRequestRef.current!.promise;
 
-        if (cancelled || !activeRef.current) return;
+        if (cancelled) return;
 
         setStatus("success");
         setMessage(
           "Your email has been verified successfully. Redirecting you to sign in...",
         );
 
-        // Give the user time to read the successful result.
-        window.setTimeout(() => {
-          if (!cancelled && activeRef.current) {
+        redirectTimerRef.current = setTimeout(() => {
+          if (!cancelled) {
             router.replace("/login?verified=1");
           }
         }, 1500);
       } catch (error: unknown) {
-        if (cancelled || !activeRef.current) return;
+        if (cancelled) return;
 
         setStatus("error");
         setMessage(getErrorMessage(error));
@@ -93,6 +88,11 @@ function VerifyEmailContent() {
 
     return () => {
       cancelled = true;
+
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
     };
   }, [token, attempt, router]);
 
@@ -101,8 +101,6 @@ function VerifyEmailContent() {
       return;
     }
 
-    // Permit one new attempt after a failed request.
-    requestKeyRef.current = null;
     setStatus("loading");
     setMessage("Verifying your email address...");
     setAttempt((current) => current + 1);
@@ -110,10 +108,10 @@ function VerifyEmailContent() {
 
   if (!token) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-        <section className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10 text-2xl">
-            ✉
+      <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
+        <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center sm:p-8">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10">
+            <Mail className="size-6 text-primary" />
           </div>
 
           <h1 className="mt-5 text-2xl font-semibold tracking-tight">
@@ -121,33 +119,27 @@ function VerifyEmailContent() {
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            If your registration was successful, we&apos;ve queued a verification
-            email for your address. Open that email and follow its
-            verification link to activate your account.
+            If your registration was successful, we&apos;ve queued a
+            verification email for your address. Open that email and follow
+            its verification link to activate your account.
           </p>
 
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Check your spam folder if the email doesn&apos;t arrive. The link may
-            expire, so use the latest verification email you received.
+            Check your spam folder if the email doesn&apos;t arrive. The link
+            may expire, so use the latest verification email you received.
           </p>
 
           <div className="mt-7 flex flex-col gap-3">
-            <Link
-              href="/login"
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              Go to sign in
-            </Link>
+            <Button asChild className="w-full">
+              <Link href="/login">Go to sign in</Link>
+            </Button>
 
-            <Link
-              href="/register"
-              className="inline-flex h-11 items-center justify-center rounded-lg border px-4 text-sm font-medium hover:bg-muted"
-            >
-              Back to registration
-            </Link>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/register">Back to registration</Link>
+            </Button>
           </div>
         </section>
-      </main>
+      </div>
     );
   }
 
@@ -156,10 +148,10 @@ function VerifyEmailContent() {
   const isError = status === "error";
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm">
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
+      <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center sm:p-8">
         <div
-          className={`mx-auto flex size-14 items-center justify-center rounded-full text-2xl ${
+          className={`mx-auto flex size-14 items-center justify-center rounded-full ${
             isSuccess
               ? "bg-emerald-500/10 text-emerald-600"
               : isError
@@ -168,7 +160,13 @@ function VerifyEmailContent() {
           }`}
           aria-hidden="true"
         >
-          {isSuccess ? "✓" : isError ? "!" : "✉"}
+          {isSuccess ? (
+            <CheckCircle2 className="size-6" />
+          ) : isError ? (
+            <AlertCircle className="size-6" />
+          ) : (
+            <Mail className="size-6" />
+          )}
         </div>
 
         <h1 className="mt-5 text-2xl font-semibold tracking-tight">
@@ -189,39 +187,33 @@ function VerifyEmailContent() {
 
         {isLoading && (
           <div className="mt-6 flex justify-center" aria-hidden="true">
-            <div className="size-6 animate-spin rounded-full border-2 border-muted border-t-primary motion-reduce:animate-none" />
+            <LoaderCircle className="size-6 animate-spin text-primary motion-reduce:animate-none" />
           </div>
         )}
 
         {isError && (
           <div className="mt-7 flex flex-col gap-3">
-            <button
+            <Button
               type="button"
+              className="w-full"
               onClick={retryVerification}
-              className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
               Try verification again
-            </button>
+            </Button>
 
-            <Link
-              href="/login"
-              className="inline-flex h-11 items-center justify-center rounded-lg border px-4 text-sm font-medium hover:bg-muted"
-            >
-              Return to sign in
-            </Link>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/login">Return to sign in</Link>
+            </Button>
           </div>
         )}
 
         {isSuccess && (
-          <Link
-            href="/login?verified=1"
-            className="mt-7 inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Continue to sign in
-          </Link>
+          <Button asChild className="mt-7 w-full">
+            <Link href="/login?verified=1">Continue to sign in</Link>
+          </Button>
         )}
       </section>
-    </main>
+    </div>
   );
 }
 
@@ -229,11 +221,12 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-dvh items-center justify-center bg-background px-4 text-foreground">
-          <p className="text-sm text-muted-foreground">
+        <div className="flex min-h-[60vh] items-center justify-center px-4">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" />
             Loading email verification...
-          </p>
-        </main>
+          </div>
+        </div>
       }
     >
       <VerifyEmailContent />

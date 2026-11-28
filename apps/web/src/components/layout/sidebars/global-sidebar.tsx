@@ -1,5 +1,7 @@
+
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -15,12 +17,12 @@ import {
 
 import Synapse from "../../../../public/Synapse.svg";
 
-import { useUIStore } from "@/stores/ui.store";
 import { useAuthStore } from "@/stores/auth-store-ui";
 import { env } from "@/libs/env";
 
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { CreateWorkspaceDialog } from "@/components/workspace/create-workspace-dialog";
 
 import {
   Sidebar,
@@ -33,8 +35,6 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useState } from "react";
-import { CreateWorkspaceDialog } from "@/components/workspace/create-workspace-dialog";
 
 const menu = [
   {
@@ -60,13 +60,10 @@ const menu = [
 ];
 
 export function GlobalSidebar() {
-  const [openWorkspaceDialog, setOpenWorkspaceDialog] =
-    useState<boolean>(false);
+  const [openWorkspaceDialog, setOpenWorkspaceDialog] = useState(false);
 
   const pathname = usePathname();
-
   const { state, toggleSidebar, isMobile } = useSidebar();
-
   const user = useAuthStore((state) => state.user);
 
   const initials =
@@ -84,26 +81,22 @@ export function GlobalSidebar() {
   const handleNavigation = () => {
     if (isMobile) {
       toggleSidebar();
-    } else {
-      // Collapse only if currently expanded
-      if (state === "expanded") {
-        toggleSidebar();
-      }
+    } else if (state === "expanded") {
+      toggleSidebar();
     }
   };
 
   return (
     <>
       <Sidebar collapsible="icon" variant="sidebar" className="h-svh">
-        {/* Brand */}
-        <SidebarHeader className="flex gap-3 py-3 sm:hidden">
+        <SidebarHeader className="border-b border-sidebar-border px-3 py-3 sm:hidden">
           <SidebarMenu>
-            <SidebarMenuItem className="flex h-11 flex-row items-center gap-2">
+            <SidebarMenuItem className="flex h-10 items-center gap-2">
               <SidebarMenuButton
                 asChild
                 size="lg"
                 tooltip="Synapse Workspace"
-                className="flex"
+                className="min-w-0 flex-1"
               >
                 <Link href="/dashboard">
                   <Image
@@ -114,29 +107,27 @@ export function GlobalSidebar() {
                     priority
                     className="size-8 shrink-0 rounded-lg"
                   />
-
                   <span className="truncate text-base font-semibold tracking-tight">
                     Synapse
                   </span>
                 </Link>
               </SidebarMenuButton>
 
-              <SidebarMenuButton
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 onClick={toggleSidebar}
                 aria-label="Close sidebar"
-                className={`!size-8 !min-h-8 !min-w-8 shrink-0 justify-center p-0 ${
-                  state === "collapsed" ? "hidden max-md:flex" : "flex"
-                }`}
+                className="shrink-0"
               >
                 <X className="size-4" />
-              </SidebarMenuButton>
+              </Button>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
 
-        {/* Global Navigation */}
-        <SidebarContent className="px-2 mt-4 sm:mt-20">
-          <SidebarMenu className="gap-2 ">
+        <SidebarContent className="gap-0 px-3 py-4 sm:pt-20">
+          <SidebarMenu className="gap-1.5">
             {menu.map(({ label, href, icon: Icon }) => {
               const isActive = isActiveRoute(href);
 
@@ -148,18 +139,17 @@ export function GlobalSidebar() {
                     tooltip={label}
                     className={
                       isActive
-                        ? "bg-synapse-gradient py-2 text-white hover:bg-synapse-gradient hover:text-white data-[active=true]:bg-synapse-gradient data-[active=true]:text-white md:py-3"
-                        : "py-2 md:py-3"
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                     }
                   >
                     <Link
                       href={href}
                       aria-current={isActive ? "page" : undefined}
                       onClick={handleNavigation}
-                      className=""
                     >
-                      <Icon className="size-4 shrink-0 sm:mr-3" />
-                      <span>{label}</span>
+                      <Icon className="size-4 shrink-0" />
+                      <span className={`${state !== "expanded" ? "md:hidden" : ""}`}>{label}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -167,15 +157,13 @@ export function GlobalSidebar() {
             })}
           </SidebarMenu>
 
-          {/* Create Workspace */}
-          <div className="mt-auto py-2 md:py-3">
+          <div className="mt-auto pt-6">
             <Button
               variant="outline"
               className="w-full justify-start gap-2 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
               onClick={() => setOpenWorkspaceDialog(true)}
             >
               <Plus className="size-4 shrink-0" />
-
               <span className="truncate group-data-[collapsible=icon]:hidden">
                 Create workspace
               </span>
@@ -183,14 +171,13 @@ export function GlobalSidebar() {
           </div>
         </SidebarContent>
 
-        {/* Account */}
         <SidebarFooter className="border-t border-sidebar-border p-2">
-          <SidebarMenu className="gap-2">
+          <SidebarMenu className="gap-1">
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="Settings">
-                <Link href={`/settings/profile`}>
-                  <Settings2 className="size-4" />
-                  <span>Settings</span>
+                <Link href="/settings/profile">
+                  <Settings2 className="size-4 shrink-0" />
+                  <span className={`${state !== "expanded" ? "md:hidden" : ""}`}>Settings</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -200,7 +187,7 @@ export function GlobalSidebar() {
                 asChild
                 size="lg"
                 tooltip={user?.name || "My account"}
-                className="rounded-full"
+                className="rounded-lg"
               >
                 <Link href="/settings/profile">
                   <Avatar className="size-8 shrink-0">
@@ -216,11 +203,10 @@ export function GlobalSidebar() {
                     </AvatarFallback>
                   </Avatar>
 
-                  <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">
+                  <span className={`truncate grid min-w-0 text-left leading-tight ${state === "collapsed" && "hidden"}`}>
+                    <span className="truncate text-sm font-medium">
                       {user?.name || "My account"}
                     </span>
-
                     <span className="truncate text-xs text-muted-foreground">
                       {user?.email || ""}
                     </span>
@@ -233,8 +219,11 @@ export function GlobalSidebar() {
 
         <SidebarRail />
       </Sidebar>
+
       {openWorkspaceDialog && (
-        <CreateWorkspaceDialog close={() => setOpenWorkspaceDialog(false)} />
+        <CreateWorkspaceDialog
+          close={() => setOpenWorkspaceDialog(false)}
+        />
       )}
     </>
   );

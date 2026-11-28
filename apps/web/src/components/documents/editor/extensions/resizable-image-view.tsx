@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -6,7 +7,7 @@ import {
   AlignRight,
   GripVertical,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 
 type ImageAlignment = "left" | "center" | "right";
@@ -17,6 +18,7 @@ export function ResizableImageView({
   selected,
 }: NodeViewProps) {
   const imageRef = useRef<HTMLImageElement>(null);
+  const resizeCleanupRef = useRef<(() => void) | null>(null);
   const [resizing, setResizing] = useState(false);
 
   const alignment: ImageAlignment =
@@ -24,48 +26,61 @@ export function ResizableImageView({
       ? node.attrs.alignment
       : "center";
 
-  const setAlignment = (value: ImageAlignment) => {
-    updateAttributes({ alignment: value });
-  };
+  const setAlignment = useCallback(
+    (value: ImageAlignment) => {
+      updateAttributes({ alignment: value });
+    },
+    [updateAttributes],
+  );
+
+  useEffect(() => {
+    return () => {
+      resizeCleanupRef.current?.();
+    };
+  }, []);
 
   const startResize = (event: React.PointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
+
+    if (resizeCleanupRef.current) {
+      resizeCleanupRef.current();
+    }
 
     const image = imageRef.current;
     if (!image) return;
 
     const startX = event.clientX;
     const startWidth = image.getBoundingClientRect().width;
-    const bounds = image.getBoundingClientRect();
+    const editorWidth =
+      image.closest(".tiptap")?.getBoundingClientRect().width ?? 1200;
 
-    const aspectRatio =
-      image.naturalWidth > 0 && image.naturalHeight > 0
-        ? image.naturalWidth / image.naturalHeight
-        : bounds.width / Math.max(bounds.height, 1);
+    const maxWidth = Math.max(50, Math.min(1200, editorWidth));
+    const minWidth = Math.min(50, maxWidth);
+
+    let currentWidth = startWidth;
 
     const handleMove = (moveEvent: PointerEvent) => {
-      const nextWidth = Math.max(
-        50,
-        Math.min(1200, startWidth + moveEvent.clientX - startX),
+      currentWidth = Math.max(
+        minWidth,
+        Math.min(maxWidth, startWidth + moveEvent.clientX - startX),
       );
 
-      image.style.width = `${nextWidth}px`;
+      image.style.width = `${currentWidth}px`;
       image.style.height = "auto";
     };
 
-    const handleUp = (upEvent: PointerEvent) => {
-      const nextWidth = Math.max(
-        50,
-        Math.min(1200, startWidth + upEvent.clientX - startX),
-      );
-
-      updateAttributes({ width: Math.round(nextWidth) });
-      setResizing(false);
-
+    const cleanup = () => {
       window.removeEventListener("pointermove", handleMove);
       window.removeEventListener("pointerup", handleUp);
       window.removeEventListener("pointercancel", handleCancel);
+      resizeCleanupRef.current = null;
+      setResizing(false);
+    };
+
+    const handleUp = () => {
+      updateAttributes({ width: Math.round(currentWidth) });
+      cleanup();
     };
 
     const handleCancel = () => {
@@ -73,67 +88,59 @@ export function ResizableImageView({
         typeof node.attrs.width === "number"
           ? `${node.attrs.width}px`
           : "";
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-      window.removeEventListener("pointercancel", handleCancel);
-      setResizing(false);
+      image.style.height = "auto";
+      cleanup();
     };
 
+    resizeCleanupRef.current = cleanup;
     setResizing(true);
+
     window.addEventListener("pointermove", handleMove);
     window.addEventListener("pointerup", handleUp);
     window.addEventListener("pointercancel", handleCancel);
   };
 
+  const alignmentOptions: {
+    value: ImageAlignment;
+    label: string;
+    icon: typeof AlignLeft;
+  }[] = [
+    { value: "left", label: "Align left", icon: AlignLeft },
+    { value: "center", label: "Align center", icon: AlignCenter },
+    { value: "right", label: "Align right", icon: AlignRight },
+  ];
+
   return (
     <NodeViewWrapper
-      className="my-3 w-full"
+      className="my-5 w-full"
       data-alignment={alignment}
       style={{ textAlign: alignment }}
     >
       {selected && (
         <div
           contentEditable={false}
-          className="mb-2 inline-flex items-center gap-1 rounded-md border bg-background p-1 shadow-sm"
+          className="mb-3 inline-flex items-center gap-1 rounded-lg border border-border bg-background p-1 shadow-sm"
+          role="toolbar"
+          aria-label="Image alignment"
         >
-          <button
-            type="button"
-            title="Align left"
-            aria-label="Align image left"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => setAlignment("left")}
-            className={`rounded p-1.5 hover:bg-muted ${
-              alignment === "left" ? "bg-muted" : ""
-            }`}
-          >
-            <AlignLeft className="size-4" />
-          </button>
-
-          <button
-            type="button"
-            title="Align center"
-            aria-label="Align image center"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => setAlignment("center")}
-            className={`rounded p-1.5 hover:bg-muted ${
-              alignment === "center" ? "bg-muted" : ""
-            }`}
-          >
-            <AlignCenter className="size-4" />
-          </button>
-
-          <button
-            type="button"
-            title="Align right"
-            aria-label="Align image right"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => setAlignment("right")}
-            className={`rounded p-1.5 hover:bg-muted ${
-              alignment === "right" ? "bg-muted" : ""
-            }`}
-          >
-            <AlignRight className="size-4" />
-          </button>
+          {alignmentOptions.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              title={label}
+              aria-label={label}
+              aria-pressed={alignment === value}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setAlignment(value)}
+              className={`flex size-8 items-center justify-center rounded-md transition-colors ${
+                alignment === value
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              <Icon className="size-4" />
+            </button>
+          ))}
         </div>
       )}
 
@@ -147,7 +154,7 @@ export function ResizableImageView({
               data-drag-handle
               contentEditable={false}
               title="Drag image to another position"
-              className="absolute -left-7 top-1/2 z-10 flex size-6 -translate-y-1/2 cursor-grab items-center justify-center rounded border bg-background text-muted-foreground active:cursor-grabbing"
+              className="absolute -left-8 top-1/2 z-10 flex size-7 -translate-y-1/2 cursor-grab items-center justify-center rounded-md border border-border bg-background text-muted-foreground shadow-sm transition-colors hover:bg-muted active:cursor-grabbing"
             >
               <GripVertical className="size-4" />
             </span>
@@ -158,7 +165,9 @@ export function ResizableImageView({
             src={node.attrs.src}
             alt={node.attrs.alt ?? ""}
             draggable={false}
-            className="block h-auto max-w-full"
+            className={`block h-auto max-w-full rounded-md ${
+              selected ? "outline outline-2 outline-primary/50 outline-offset-2" : ""
+            }`}
             style={{
               width:
                 typeof node.attrs.width === "number"
@@ -173,7 +182,7 @@ export function ResizableImageView({
               aria-label="Resize image"
               title="Drag to resize"
               onPointerDown={startResize}
-              className={`absolute -bottom-2 -right-2 z-10 size-4 cursor-nwse-resize rounded-sm border-2 border-background bg-primary ${
+              className={`absolute -bottom-2 -right-2 z-10 flex size-4 cursor-nwse-resize items-center justify-center rounded-sm border-2 border-background bg-primary transition-transform ${
                 resizing ? "scale-110" : ""
               }`}
             />

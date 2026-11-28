@@ -1,4 +1,8 @@
+
 "use client";
+
+import { Users } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -12,28 +16,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+
 import { env } from "@/libs/env";
 import type { CollaboratorPresence } from "@/types/presence.type";
-import { Users } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-
-const avatarVariants = {
-  hidden: {
-    opacity: 0,
-    scale: 0.85,
-    y: 4,
-  },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.85,
-    y: -4,
-  },
-};
 
 interface CollaboratorAvatarsProps {
   users: CollaboratorPresence[];
@@ -58,9 +43,8 @@ function getUserStatus(user: CollaboratorPresence) {
   if (user.isOnline === false) {
     return {
       label: "Offline",
-      indicator: "bg-muted-foreground/75",
-      animation: "",
-      opacity: "opacity-75",
+      indicator: "bg-muted-foreground/60",
+      text: "text-muted-foreground",
     };
   }
 
@@ -68,8 +52,7 @@ function getUserStatus(user: CollaboratorPresence) {
     return {
       label: "Typing",
       indicator: "bg-indigo-500",
-      animation: "animate-collaborator-pulse",
-      opacity: "",
+      text: "text-indigo-600 dark:text-indigo-400",
     };
   }
 
@@ -77,16 +60,14 @@ function getUserStatus(user: CollaboratorPresence) {
     return {
       label: "Editing",
       indicator: "bg-emerald-500",
-      animation: "",
-      opacity: "",
+      text: "text-emerald-700 dark:text-emerald-400",
     };
   }
 
   return {
     label: "Viewing",
     indicator: "bg-emerald-500",
-    animation: "",
-    opacity: "",
+    text: "text-muted-foreground",
   };
 }
 
@@ -94,43 +75,43 @@ export function CollaboratorAvatars({
   users,
   maxVisible = 4,
 }: CollaboratorAvatarsProps) {
-  const visibleUsers = users.slice(0, maxVisible);
-  const remainingCount = Math.max(0, users.length - visibleUsers.length);
   const shouldReduceMotion = useReducedMotion();
 
   if (users.length === 0) return null;
 
-  const popoverMotion = shouldReduceMotion
-  ? {}
-  : {
-      initial: { opacity: 0, y: 6, scale: 0.97 },
-      animate: { opacity: 1, y: 0, scale: 1 },
-      exit: { opacity: 0, y: 6, scale: 0.97 },
-      transition: { duration: 0.18, ease: "easeOut" as const },
-    };
+  const visibleUsers = users.slice(0, Math.max(0, maxVisible));
+  const remainingCount = Math.max(0, users.length - visibleUsers.length);
 
   return (
     <TooltipProvider>
-      <div className="flex items-center">
-        <div className="flex -space-x-2">
-          <AnimatePresence initial={false} mode="popLayout">
+      <div className="flex min-w-0 items-center">
+        <div className="flex items-center -space-x-2">
+          <AnimatePresence initial={false}>
             {visibleUsers.map((user) => {
-              const isTyping = user.isTyping;
-              const isEditing = user.status === "EDITING";
-
-              const indicatorColor = isTyping
-                ? "bg-indigo-500"
-                : "bg-emerald-500";
+              const status = getUserStatus(user);
 
               return (
                 <Tooltip key={user.userId}>
                   <TooltipTrigger asChild>
                     <motion.div
-                      layout
-                      {...popoverMotion}
-                      className="relative"
+                      layout={!shouldReduceMotion}
+                      initial={
+                        shouldReduceMotion
+                          ? false
+                          : { opacity: 0, scale: 0.9 }
+                      }
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={
+                        shouldReduceMotion
+                          ? undefined
+                          : { opacity: 0, scale: 0.9 }
+                      }
+                      transition={{ duration: 0.15 }}
+                      className="relative shrink-0"
                     >
-                      <Avatar className="size-8 cursor-default border-2 border-background">
+                      <Avatar
+                        className="size-8 cursor-default border-2 border-background"
+                      >
                         {user.avatarPath && (
                           <AvatarImage
                             src={`${env.urls.ImagekitUrl}/${user.avatarPath}`}
@@ -138,51 +119,25 @@ export function CollaboratorAvatars({
                           />
                         )}
 
-                        <AvatarFallback className="text-[10px] font-medium">
+                        <AvatarFallback className="bg-muted text-[10px] font-semibold text-muted-foreground">
                           {getInitials(user.name, user.userId)}
                         </AvatarFallback>
                       </Avatar>
 
-                      <motion.span
-                        animate={
-                          isTyping && !shouldReduceMotion
-                            ? { scale: [1, 1.25, 1], opacity: [1, 0.7, 1] }
-                            : { scale: 1, opacity: 1 }
-                        }
-                        transition={
-                          isTyping && !shouldReduceMotion
-                            ? {
-                                duration: 1.2,
-                                repeat: Infinity,
-                                ease: "easeInOut",
-                              }
-                            : { duration: 0.2 }
-                        }
-                        className={`absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-background ${indicatorColor}`}
-                        aria-label={
-                          isTyping 
-                            ? "Typing"
-                            : isEditing
-                              ? "Editing"
-                              : "Viewing"
-                        }
+                      <span
+                        className={`absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-background ${status.indicator}`}
+                        aria-label={status.label}
                       />
                     </motion.div>
                   </TooltipTrigger>
 
-                  <TooltipContent side="bottom">
-                    <div className="space-y-0.5">
-                      <p className="font-medium">
-                        {user.name ?? `User ${user.userId.slice(0, 8)}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {isTyping
-                          ? "Typing..."
-                          : isEditing
-                            ? "Editing"
-                            : "Viewing"}
-                      </p>
-                    </div>
+                  <TooltipContent side="bottom" className="space-y-1">
+                    <p className="text-sm font-medium">
+                      {user.name ?? `User ${user.userId.slice(0, 8)}`}
+                    </p>
+                    <p className={`text-xs ${status.text}`}>
+                      {status.label}
+                    </p>
                   </TooltipContent>
                 </Tooltip>
               );
@@ -195,28 +150,41 @@ export function CollaboratorAvatars({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="ml-2 flex size-8 items-center justify-center rounded-full border bg-muted text-xs font-medium transition-colors hover:bg-accent"
+                className="ml-2 flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-xs font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 aria-label={`View ${remainingCount} additional collaborators`}
               >
                 +{remainingCount}
               </button>
             </PopoverTrigger>
 
-            <PopoverContent align="end" className="w-72 p-3">
-              <div className="mb-3 flex items-center gap-2">
-                <Users className="size-4 text-muted-foreground" />
-                <h3 className="text-sm font-semibold">
-                  Collaborators ({users.length})
-                </h3>
+            <PopoverContent
+              align="end"
+              side="bottom"
+              className="w-[min(18rem,calc(100vw-2rem))] p-0"
+            >
+              <div className="flex items-center justify-between border-b border-border px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Users className="size-4 text-muted-foreground" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Collaborators
+                  </h3>
+                </div>
+
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {users.length}
+                </span>
               </div>
 
-              <div className="max-h-64 space-y-3 overflow-y-auto">
+              <div className="max-h-64 space-y-1 overflow-y-auto p-2">
                 {users.map((user) => {
                   const status = getUserStatus(user);
 
                   return (
-                    <div key={user.userId} className="flex items-center gap-3">
-                      <Avatar className="size-9">
+                    <div
+                      key={user.userId}
+                      className="flex items-center gap-3 rounded-md px-2 py-2 transition-colors hover:bg-muted/70"
+                    >
+                      <Avatar className="size-9 shrink-0">
                         {user.avatarPath && (
                           <AvatarImage
                             src={`${env.urls.ImagekitUrl}/${user.avatarPath}`}
@@ -224,23 +192,23 @@ export function CollaboratorAvatars({
                           />
                         )}
 
-                        <AvatarFallback className="text-xs">
+                        <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                           {getInitials(user.name, user.userId)}
                         </AvatarFallback>
                       </Avatar>
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">
+                        <p className="truncate text-sm font-medium text-foreground">
                           {user.name ?? `User ${user.userId.slice(0, 8)}`}
                         </p>
 
-                        <p className="text-xs text-muted-foreground">
+                        <p className={`text-xs ${status.text}`}>
                           {status.label}
                         </p>
                       </div>
 
                       <span
-                        className={`size-2.5 shrink-0 rounded-full transition-colors duration-200 ${status.indicator} ${status.animation} ${status.opacity}`}
+                        className={`size-2 shrink-0 rounded-full ${status.indicator}`}
                         aria-label={status.label}
                       />
                     </div>

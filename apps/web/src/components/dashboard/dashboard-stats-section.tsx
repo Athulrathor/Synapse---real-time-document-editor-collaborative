@@ -1,3 +1,4 @@
+
 import {
   Bell,
   FileText,
@@ -52,7 +53,7 @@ export function DashboardStats({
   return (
     <section
       aria-label="Workspace statistics"
-      className="grid w-full min-w-0 grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       {stats.map((stat) => (
         <DashboardStatCard

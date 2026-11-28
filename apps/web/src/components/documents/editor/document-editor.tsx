@@ -1,9 +1,11 @@
+
 "use client";
 
 import { useEffect } from "react";
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/react";
+
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Color from "@tiptap/extension-color";
@@ -238,25 +240,19 @@ export function DocumentEditor({
 
     editorProps: {
       attributes: {
-        class:
-          "min-h-[245mm] w-full outline-none text-[12pt] leading-7 text-foreground",
+        class: [
+          "document-editor-content",
+          "min-h-[245mm]",
+          "w-full",
+          "px-6 py-8 sm:px-10 sm:py-10",
+          "outline-none",
+          "text-[12pt] leading-7 text-foreground",
+          "selection:bg-primary/15",
+        ].join(" "),
         "aria-label": "Document editor",
       },
     },
   });
-
-  // test purpose
-  // useEffect(() => {
-  //   if (!collaborative) return;
-
-  //   const fragment = ydoc.getXmlFragment("default");
-
-  //   console.log("[Yjs Debug] Document state:", {
-  //     documentId: ydoc.guid,
-  //     fragmentLength: fragment.length,
-  //     fragmentContent: fragment.toJSON(),
-  //   });
-  // }, [ydoc, collaborative, editor]);
 
   // Expose the editor instance to the parent.
   useEffect(() => {
@@ -289,11 +285,13 @@ export function DocumentEditor({
       return;
     }
 
-    // const commands = editor.commands as unknown as {
-    //   setRemoteCursors: (cursors: RemoteCursorUpdate[]) => void;
-    // };
     editor.commands.setRemoteCursors(remoteCursors);
   }, [editor, collaborative, remoteCursors]);
 
-  return <EditorContent editor={editor} />;
+  return (
+    <EditorContent
+      editor={editor}
+      className="document-editor min-w-0 w-full"
+    />
+  );
 }

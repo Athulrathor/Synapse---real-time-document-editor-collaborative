@@ -1,47 +1,89 @@
+
 "use client";
 
-import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authService } from "@/apis/auth-api";
-import { ResetPasswordInput } from "@/types/auth.type";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LoaderCircle,
+  LockKeyhole,
+} from "lucide-react";
 
-const TOKEN_LOADING = "__synapse_reset_token_loading__";
+import { authService } from "@/apis/auth-api";
+import type { ResetPasswordInput } from "@/types/auth.type";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const RESET_TOKEN_KEY = "synapse-password-reset-token";
 
 function subscribeToResetToken(callback: () => void) {
   window.addEventListener("storage", callback);
   return () => window.removeEventListener("storage", callback);
 }
 
-function getResetToken() {
-  return sessionStorage.getItem("synapse-password-reset-token");
+function getResetTokenSnapshot() {
+  return sessionStorage.getItem(RESET_TOKEN_KEY);
+}
+
+function getServerResetTokenSnapshot() {
+  return undefined;
 }
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+
   const submittingRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const resetToken = useSyncExternalStore(
     subscribeToResetToken,
-    getResetToken,
-    () => TOKEN_LOADING,
+    getResetTokenSnapshot,
+    getServerResetTokenSnapshot,
   );
+
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (submittingRef.current || !resetToken) return;
+    if (submittingRef.current || !resetToken || success) return;
 
     setError("");
 
     if (newPassword.length < 8) {
       setError("Your new password must contain at least 8 characters.");
+      return;
+    }
+
+    if (newPassword.length > 128) {
+      setError("Your password cannot exceed 128 characters.");
       return;
     }
 
@@ -54,18 +96,21 @@ export default function ResetPasswordPage() {
     setLoading(true);
 
     try {
-      await authService.resetPassword({
+      const input: ResetPasswordInput = {
         resetToken,
+        password: newPassword,
         newPassword,
-      } as ResetPasswordInput);
+      };
 
-      // The reset token should not be reused after a successful reset.
+      await authService.resetPassword(input);
+
+      // Remove credentials immediately after successful use.
       sessionStorage.removeItem("synapse-password-reset-token");
       sessionStorage.removeItem("synapse-password-reset-email");
 
       setSuccess(true);
 
-      window.setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         router.replace("/login?passwordReset=success");
       }, 1500);
     } catch (err: unknown) {
@@ -80,21 +125,26 @@ export default function ResetPasswordPage() {
     }
   }
 
-  if (resetToken === TOKEN_LOADING) {
+  if (resetToken === undefined) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-background px-4 text-foreground">
-        <p role="status" className="text-sm text-muted-foreground">
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" />
           Checking your reset session...
-        </p>
-      </main>
+        </div>
+      </div>
     );
   }
 
-  if (!resetToken) {
+  if (!resetToken && !success) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-        <section className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm">
-          <h1 className="text-2xl font-semibold tracking-tight">
+      <div className="flex min-h-[60vh] items-center justify-center px-4 py-10">
+        <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center sm:p-8">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-muted">
+            <LockKeyhole className="size-6 text-muted-foreground" />
+          </div>
+
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight">
             Reset session expired
           </h1>
 
@@ -103,118 +153,149 @@ export default function ResetPasswordPage() {
             code again or request a new password-reset code.
           </p>
 
-          <Link
-            href="/forgot-password"
-            className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            Request a new code
-          </Link>
+          <Button asChild className="mt-6 w-full">
+            <Link href="/forgot-password">Request a new code</Link>
+          </Button>
         </section>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Create a new password
-        </h1>
-
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Choose a strong password you haven&apos;t used for this account before.
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-7 space-y-5">
-          <div className="space-y-2">
-            <label htmlFor="newPassword" className="text-sm font-medium">
-              New password
-            </label>
-
-            <input
-              id="newPassword"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              required
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              disabled={loading || success}
-              className="h-11 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-              placeholder="Enter new password"
-            />
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10">
+      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+        {/* Header */}
+        <div className="space-y-3">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
+            <LockKeyhole className="size-6 text-primary" />
           </div>
 
-          <div className="space-y-2">
-            <label htmlFor="confirmPassword" className="text-sm font-medium">
-              Confirm new password
-            </label>
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Create a new password
+            </h1>
 
-            <input
-              id="confirmPassword"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              minLength={8}
-              maxLength={128}
-              required
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              disabled={loading || success}
-              className="h-11 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-              placeholder="Confirm new password"
-            />
+            <p className="text-sm leading-6 text-muted-foreground">
+              Choose a strong password you haven&apos;t used for this account
+              before.
+            </p>
           </div>
+        </div>
 
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={(event) => setShowPassword(event.target.checked)}
-              disabled={loading || success}
-              className="size-4 accent-primary"
-            />
-            Show passwords
-          </label>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              {error}
-            </p>
-          )}
-
-          {success && (
-            <p
-              role="status"
-              className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm"
-            >
-              Your password has been reset successfully. Redirecting to sign in...
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading || success}
-            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        {success ? (
+          <div
+            role="status"
+            className="mt-7 flex items-start gap-3 rounded-md border border-emerald-600/20 bg-emerald-600/5 p-4"
           >
-            {loading
-              ? "Resetting password..."
-              : success
-                ? "Password reset"
-                : "Reset password"}
-          </button>
-        </form>
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-emerald-600">
+                Password reset successful
+              </p>
+
+              <p className="text-sm leading-5 text-muted-foreground">
+                Your password has been updated. Redirecting you to sign in...
+              </p>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+            <div className="space-y-2">
+              <Label htmlFor="newPassword">New password</Label>
+
+              <div className="relative">
+                <Input
+                  id="newPassword"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  disabled={loading}
+                  placeholder="Enter new password"
+                  className="pr-11 text-base sm:text-sm"
+                />
+
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((current) => !current)}
+                  disabled={loading}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                >
+                  {showPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">
+                Confirm new password
+              </Label>
+
+              <Input
+                id="confirmPassword"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={128}
+                required
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                disabled={loading}
+                placeholder="Confirm new password"
+                className="text-base sm:text-sm"
+              />
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Use at least 8 characters and no more than 128 characters.
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
+              >
+                {error}
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+                  Resetting password...
+                </>
+              ) : (
+                "Reset password"
+              )}
+            </Button>
+          </form>
+        )}
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Remembered your password?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link
+            href="/login"
+            className="font-medium text-primary hover:underline"
+          >
             Sign in
           </Link>
         </p>
       </section>
-    </main>
+    </div>
   );
 }

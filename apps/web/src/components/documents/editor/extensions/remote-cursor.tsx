@@ -1,6 +1,8 @@
+
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import type { Node } from "@tiptap/pm/model";
 
 import type { RemoteCursorUpdate } from "@/hooks/use-document-presence";
 
@@ -60,7 +62,8 @@ export const RemoteCursor = Extension.create<
         key: remoteCursorPluginKey,
 
         state: {
-          init: (_, state) => buildDecorations(state.doc, this.storage.cursors),
+          init: (_, state) =>
+            buildDecorations(state.doc, this.storage.cursors),
 
           apply: (transaction, decorations, _oldState, newState) => {
             const meta = transaction.getMeta(remoteCursorPluginKey);
@@ -90,53 +93,54 @@ export const RemoteCursor = Extension.create<
 });
 
 function buildDecorations(
-  doc: import("@tiptap/pm/model").Node,
+  doc: Node,
   cursors: RemoteCursorUpdate[],
 ): DecorationSet {
   const decorations: Decoration[] = [];
 
   for (const cursor of cursors) {
-    const position = Math.max(0, Math.min(cursor.position, doc.content.size));
-
-    const selectionEnd = Math.max(
-      0,
-      Math.min(cursor.selectionEnd, doc.content.size),
+    const position = clampPosition(cursor.position, doc.content.size);
+    const selectionEnd = clampPosition(
+      cursor.selectionEnd,
+      doc.content.size,
     );
 
     const color = getCursorColor(cursor.userId);
 
-    // Show a colored caret and collaborator label.
+    // Remote cursor caret and collaborator label.
     decorations.push(
-  Decoration.widget(
-    position,
-    () => {
-      const wrapper = document.createElement("span");
+      Decoration.widget(
+        position,
+        () => {
+          const wrapper = document.createElement("span");
 
-      wrapper.className = "remote-cursor";
-      wrapper.style.setProperty("--remote-cursor-color", color);
-      wrapper.contentEditable = "false";
-      wrapper.setAttribute("data-user-id", cursor.userId);
+          wrapper.className = "remote-cursor";
+          wrapper.style.setProperty("--remote-cursor-color", color);
+          wrapper.contentEditable = "false";
+          wrapper.setAttribute("data-user-id", cursor.userId);
+          wrapper.setAttribute("aria-label", `${cursor.name ?? "Collaborator"}'s cursor`);
 
-      const caret = document.createElement("span");
-      caret.className = "remote-cursor__caret";
+          const caret = document.createElement("span");
+          caret.className = "remote-cursor__caret";
 
-      const label = document.createElement("span");
-      label.className = "remote-cursor__label";
-      label.textContent = cursor.name ?? "Collaborator";
+          const label = document.createElement("span");
+          label.className = "remote-cursor__label";
+          label.textContent = cursor.name ?? "Collaborator";
 
-      wrapper.append(caret, label);
+          wrapper.append(caret, label);
 
-      return wrapper;
-    },
-    {
-      key: `cursor-${cursor.userId}-${position}`,
-      side: 1,
-      ignoreSelection: true,
-      stopEvent: () => true,
-    },
-  ),
-);
-    // Highlight the collaborator's selected text.
+          return wrapper;
+        },
+        {
+          key: `cursor-${cursor.userId}-${position}`,
+          side: 1,
+          ignoreSelection: true,
+          stopEvent: () => true,
+        },
+      ),
+    );
+
+    // Remote collaborator text selection.
     if (position !== selectionEnd) {
       const from = Math.min(position, selectionEnd);
       const to = Math.max(position, selectionEnd);
@@ -159,6 +163,14 @@ function buildDecorations(
   }
 
   return DecorationSet.create(doc, decorations);
+}
+
+function clampPosition(position: number, max: number): number {
+  if (!Number.isFinite(position)) {
+    return 0;
+  }
+
+  return Math.max(0, Math.min(Math.round(position), max));
 }
 
 function getCursorColor(userId: string): string {

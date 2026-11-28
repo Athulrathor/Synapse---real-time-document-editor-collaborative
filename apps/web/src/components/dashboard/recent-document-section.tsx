@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -50,15 +51,20 @@ export function RecentDocuments({
             Recent Documents
           </CardTitle>
 
-          <CardDescription>
+          <CardDescription className="text-sm">
             Continue working on your documents.
           </CardDescription>
         </div>
 
-        <Button asChild variant="ghost" size="sm" className="shrink-0">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="h-9 shrink-0 gap-1.5"
+        >
           <Link href="/documents">
             View all
-            <ArrowRight className="ml-2 size-4" />
+            <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </Button>
       </CardHeader>
@@ -68,20 +74,25 @@ export function RecentDocuments({
           Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
-              className="flex items-center gap-3 rounded-lg p-3"
+              className="flex min-w-0 items-center gap-3 rounded-md px-3 py-3"
             >
               <Skeleton className="size-10 shrink-0 rounded-md" />
 
               <div className="min-w-0 flex-1 space-y-2">
-                <Skeleton className="h-4 w-2/3" />
-                <Skeleton className="h-3 w-1/3" />
+                <Skeleton className="h-4 w-2/3 max-w-full" />
+                <Skeleton className="h-3 w-1/2 max-w-full" />
               </div>
+
+              <Skeleton className="size-8 shrink-0 rounded-md" />
             </div>
           ))
         ) : documents.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-            <div className="rounded-full bg-muted p-3">
-              <FileText className="size-6 text-muted-foreground" />
+            <div className="flex size-11 items-center justify-center rounded-lg bg-muted">
+              <FileText
+                aria-hidden="true"
+                className="size-5 text-muted-foreground"
+              />
             </div>
 
             <div className="space-y-1">
@@ -99,8 +110,9 @@ export function RecentDocuments({
                 type="button"
                 size="sm"
                 onClick={onCreateDocument}
+                className="mt-1 gap-2"
               >
-                <Plus className="mr-2 size-4" />
+                <Plus aria-hidden="true" className="size-4" />
                 Create document
               </Button>
             )}
@@ -109,18 +121,18 @@ export function RecentDocuments({
           documents.map((document) => (
             <div
               key={document.id}
-              className="group flex min-w-0 items-center gap-3 rounded-lg p-3 transition-colors hover:bg-muted/50"
+              className="group flex min-w-0 items-center gap-3 rounded-md px-3 py-3 transition-colors hover:bg-muted/60"
             >
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-md border bg-background">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-background">
                 <FileText
-                  className="size-5 text-muted-foreground"
                   aria-hidden="true"
+                  className="size-5 text-muted-foreground"
                 />
               </div>
 
               <Link
                 href={`/documents/${document.id}`}
-                className="min-w-0 flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-w-0 flex-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 <p className="truncate text-sm font-medium">
                   {document.title}
@@ -139,10 +151,13 @@ export function RecentDocuments({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="size-9 shrink-0"
+                    className="size-9 shrink-0 text-muted-foreground"
                     aria-label={`Actions for ${document.title}`}
                   >
-                    <MoreHorizontal className="size-4" />
+                    <MoreHorizontal
+                      aria-hidden="true"
+                      className="size-4"
+                    />
                   </Button>
                 </DropdownMenuTrigger>
 

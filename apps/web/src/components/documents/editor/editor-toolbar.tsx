@@ -1,45 +1,44 @@
+
 "use client";
+
 import { useState } from "react";
 import type { Editor } from "@tiptap/react";
+import { useEditorState } from "@tiptap/react";
 import {
+  AlignCenter,
+  AlignJustify,
+  AlignLeft,
+  AlignRight,
   Bold,
-  Italic,
-  List,
-  ListOrdered,
+  Check,
   Heading1,
   Heading2,
-  Pilcrow,
-  Underline as UnderlineIcon,
-  Strikethrough,
   Highlighter,
-  Palette,
-  Type,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignJustify,
-  Redo2,
-  Undo2,
+  ImagePlus,
+  Italic,
+  Link2,
+  List,
+  ListOrdered,
   ListTodo,
-  Quote,
   Minus,
   MoreHorizontal,
   Plus,
+  Redo2,
+  Strikethrough,
+  Table as TableIcon,
+  Underline as UnderlineIcon,
+  Undo2,
   Unlink,
-  Link2,
-  ImagePlus,
-  TableIcon,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-
 import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-
 import {
   Select,
   SelectContent,
@@ -47,23 +46,71 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-import { useEditorState } from "@tiptap/react";
 import {
+  DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenu,
-} from "../../ui/dropdown-menu";
-import { Separator } from "../../ui/separator";
+} from "@/components/ui/dropdown-menu";
+import { Separator } from "@/components/ui/separator";
 
 interface DocumentToolbarProps {
   editor: Editor | null;
 }
 
+function ToolbarButton({
+  label,
+  active = false,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={active ? "secondary" : "ghost"}
+      size="icon-sm"
+      className="size-8 shrink-0 rounded-md"
+      aria-label={label}
+      title={label}
+      aria-pressed={active}
+      disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function isSafeUrl(value: string): string | null {
+  try {
+    const url = new URL(
+      /^https?:\/\//i.test(value) ? value : `https://${value}`,
+    );
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      return null;
+    }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 export function DocumentToolbar({ editor }: DocumentToolbarProps) {
+  const [fontSize, setFontSize] = useState("12");
+  const [fontFamily, setFontFamily] = useState("Arial");
+
   const [linkUrl, setLinkUrl] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
 
@@ -75,10 +122,20 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
     selector: ({ editor }) => ({
       canUndo: editor?.can().undo() ?? false,
       canRedo: editor?.can().redo() ?? false,
+      bold: editor?.isActive("bold") ?? false,
+      italic: editor?.isActive("italic") ?? false,
+      underline: editor?.isActive("underline") ?? false,
+      strike: editor?.isActive("strike") ?? false,
+      bulletList: editor?.isActive("bulletList") ?? false,
+      orderedList: editor?.isActive("orderedList") ?? false,
+      taskList: editor?.isActive("taskList") ?? false,
+      heading1: editor?.isActive("heading", { level: 1 }) ?? false,
+      heading2: editor?.isActive("heading", { level: 2 }) ?? false,
+      link: editor?.isActive("link") ?? false,
+      highlight: editor?.isActive("highlight") ?? false,
+      blockquote: editor?.isActive("blockquote") ?? false,
     }),
   });
-
-  const [fontSize, setFontSize] = useState<string>("12");
 
   if (!editor) return null;
 
@@ -89,7 +146,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
       return;
     }
 
-    editor?.chain().focus().setFontSize(`${size}pt`).run();
+    editor.chain().focus().setFontSize(`${size}pt`).run();
     setFontSize(String(size));
   };
 
@@ -100,19 +157,71 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
     applyFontSize(String(nextSize));
   };
 
-  return (
-    <div className="flex w-full min-w-0 items-center gap-1 border-b border-border bg-background p-2 text-foreground">
-      {/* Undo, Redo */}
+  const insertImage = () => {
+    const safeUrl = isSafeUrl(imageUrl.trim());
 
-      {/* <Separator orientation="vertical" className="mx-1 h-6" /> */}
+    if (!safeUrl) return;
+
+    editor
+      .chain()
+      .focus()
+      .setImage({
+        src: safeUrl,
+        alt: "Document image",
+      })
+      .run();
+
+    setImageUrl("");
+    setImageOpen(false);
+  };
+
+  const applyLink = () => {
+    const safeUrl = isSafeUrl(linkUrl.trim());
+
+    if (!safeUrl) return;
+
+    editor
+      .chain()
+      .focus()
+      .extendMarkRange("link")
+      .setLink({ href: safeUrl })
+      .run();
+
+    setLinkOpen(false);
+  };
+
+  const isEditable = editor.isEditable;
+
+  return (
+    <div className="flex w-full min-w-0 items-center gap-1 overflow-x-auto border-b border-border bg-background px-3 py-2 [scrollbar-width:thin]">
+      <div className="flex shrink-0 items-center gap-1">
+        <ToolbarButton
+          label="Undo"
+          disabled={!editorState?.canUndo || !isEditable}
+          onClick={() => editor.chain().focus().undo().run()}
+        >
+          <Undo2 className="size-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          label="Redo"
+          disabled={!editorState?.canRedo || !isEditable}
+          onClick={() => editor.chain().focus().redo().run()}
+        >
+          <Redo2 className="size-4" />
+        </ToolbarButton>
+      </div>
+
+      <Separator orientation="vertical" className="mx-1 h-6 shrink-0" />
 
       <div className="flex h-8 shrink-0 items-center gap-1 rounded-md border border-border px-1">
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className="size-6"
           aria-label="Decrease font size"
+          disabled={!isEditable}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => changeFontSize(-1)}
         >
@@ -125,6 +234,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
           min={8}
           max={96}
           value={fontSize}
+          disabled={!isEditable}
           className="h-7 w-10 border-0 bg-transparent px-0 text-center text-xs shadow-none focus-visible:ring-1"
           onChange={(event) => setFontSize(event.target.value)}
           onBlur={() => applyFontSize(fontSize)}
@@ -139,9 +249,10 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           className="size-6"
           aria-label="Increase font size"
+          disabled={!isEditable}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => changeFontSize(1)}
         >
@@ -149,16 +260,18 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
         </Button>
       </div>
 
-      <Separator orientation="vertical" className="mx-1 h-6" />
+      <Separator orientation="vertical" className="mx-1 h-6 shrink-0" />
 
       <Select
-        defaultValue="Arial"
-        onValueChange={(fontFamily) => {
-          editor.chain().focus().setFontFamily(fontFamily).run();
+        value={fontFamily}
+        disabled={!isEditable}
+        onValueChange={(value) => {
+          setFontFamily(value);
+          editor.chain().focus().setFontFamily(value).run();
         }}
       >
         <SelectTrigger
-          className="h-8 w-[110px] border-border bg-background text-xs"
+          className="h-8 w-[116px] shrink-0 border-border bg-background text-xs"
           aria-label="Font family"
         >
           <SelectValue placeholder="Font" />
@@ -174,59 +287,85 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
         </SelectContent>
       </Select>
 
-      <Separator orientation="vertical" className="mx-1 h-6" />
+      <Separator orientation="vertical" className="mx-1 h-6 shrink-0" />
+
+      <div className="flex shrink-0 items-center gap-0.5">
+        <ToolbarButton
+          label="Bold"
+          active={!!editorState?.bold}
+          disabled={!isEditable}
+          onClick={() => editor.chain().focus().toggleBold().run()}
+        >
+          <Bold className="size-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          label="Italic"
+          active={!!editorState?.italic}
+          disabled={!isEditable}
+          onClick={() => editor.chain().focus().toggleItalic().run()}
+        >
+          <Italic className="size-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          label="Underline"
+          active={!!editorState?.underline}
+          disabled={!isEditable}
+          onClick={() => editor.chain().focus().toggleUnderline().run()}
+        >
+          <UnderlineIcon className="size-4" />
+        </ToolbarButton>
+      </div>
+
+      <Separator orientation="vertical" className="mx-1 h-6 shrink-0" />
+
+      <div className="flex shrink-0 items-center gap-0.5">
+        <ToolbarButton
+          label="Bulleted list"
+          active={!!editorState?.bulletList}
+          disabled={!isEditable}
+          onClick={() => editor.chain().focus().toggleBulletList().run()}
+        >
+          <List className="size-4" />
+        </ToolbarButton>
+
+        <ToolbarButton
+          label="Numbered list"
+          active={!!editorState?.orderedList}
+          disabled={!isEditable}
+          onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        >
+          <ListOrdered className="size-4" />
+        </ToolbarButton>
+      </div>
+
+      <Separator orientation="vertical" className="mx-1 h-6 shrink-0" />
 
       <Popover open={imageOpen} onOpenChange={setImageOpen}>
         <PopoverTrigger asChild>
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             className="size-8 shrink-0"
             aria-label="Insert image"
             title="Insert image"
+            disabled={!isEditable}
           >
             <ImagePlus className="size-4" />
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent align="end" className="w-72">
+        <PopoverContent align="start" className="w-[min(18rem,calc(100vw-2rem))]">
           <form
             className="space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-
-              const url = imageUrl.trim();
-
-              if (!url) return;
-
-              try {
-                const parsedUrl = new URL(url);
-
-                if (
-                  parsedUrl.protocol !== "https:" &&
-                  parsedUrl.protocol !== "http:"
-                ) {
-                  return;
-                }
-
-                editor
-                  .chain()
-                  .focus()
-                  .setImage({
-                    src: parsedUrl.toString(),
-                    alt: "Document image",
-                  })
-                  .run();
-
-                setImageUrl("");
-                setImageOpen(false);
-              } catch {
-                // Keep the popover open when the URL is invalid.
-              }
+              insertImage();
             }}
           >
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="document-image-url"
                 className="text-sm font-medium"
@@ -251,14 +390,12 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
         </PopoverContent>
       </Popover>
 
-      <Separator orientation="vertical" className="mx-1 h-6" />
-
       <Popover
         open={linkOpen}
         onOpenChange={(open) => {
           setLinkOpen(open);
 
-          if (open && editor) {
+          if (open) {
             setLinkUrl(editor.getAttributes("link").href ?? "");
           }
         }}
@@ -266,41 +403,26 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
         <PopoverTrigger asChild>
           <Button
             type="button"
-            variant={editor.isActive("link") ? "secondary" : "ghost"}
-            size="icon"
+            variant={editorState?.link ? "secondary" : "ghost"}
+            size="icon-sm"
             className="size-8 shrink-0"
             aria-label="Insert or edit link"
             title="Insert or edit link"
+            disabled={!isEditable}
           >
             <Link2 className="size-4" />
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent align="end" className="w-72">
+        <PopoverContent align="start" className="w-[min(18rem,calc(100vw-2rem))]">
           <form
             className="space-y-3"
             onSubmit={(event) => {
               event.preventDefault();
-
-              const url = linkUrl.trim();
-
-              if (!url) return;
-
-              const safeUrl = /^https?:\/\//i.test(url)
-                ? url
-                : `https://${url}`;
-
-              editor
-                .chain()
-                .focus()
-                .extendMarkRange("link")
-                .setLink({ href: safeUrl })
-                .run();
-
-              setLinkOpen(false);
+              applyLink();
             }}
           >
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="document-link-url"
                 className="text-sm font-medium"
@@ -314,11 +436,12 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
                 placeholder="https://example.com"
                 value={linkUrl}
                 onChange={(event) => setLinkUrl(event.target.value)}
+                required
               />
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              {editor.isActive("link") && (
+              {editorState?.link && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -329,7 +452,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
                   }}
                 >
                   <Unlink className="mr-2 size-4" />
-                  Remove link
+                  Remove
                 </Button>
               )}
 
@@ -346,77 +469,48 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            title="Insert table"
+            size="icon-sm"
+            className="size-8 shrink-0"
             aria-label="Insert table"
-            disabled={!editor || !editor.isEditable}
+            title="Insert table"
+            disabled={!isEditable}
           >
             <TableIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="start">
-          <DropdownMenuItem
-            onSelect={() => {
-              editor
-                ?.chain()
-                .focus()
-                .insertTable({
-                  rows: 3,
-                  cols: 3,
-                  withHeaderRow: true,
-                })
-                .run();
-            }}
-          >
-            Insert 3 × 3 table
-          </DropdownMenuItem>
+          <DropdownMenuLabel>Insert table</DropdownMenuLabel>
 
-          <DropdownMenuItem
-            onSelect={() => {
-              editor
-                ?.chain()
-                .focus()
-                .insertTable({
-                  rows: 4,
-                  cols: 4,
-                  withHeaderRow: true,
-                })
-                .run();
-            }}
-          >
-            Insert 4 × 4 table
-          </DropdownMenuItem>
-
-          <DropdownMenuItem
-            onSelect={() => {
-              editor
-                ?.chain()
-                .focus()
-                .insertTable({
-                  rows: 5,
-                  cols: 5,
-                  withHeaderRow: true,
-                })
-                .run();
-            }}
-          >
-            Insert 5 × 5 table
-          </DropdownMenuItem>
+          {[3, 4, 5].map((size) => (
+            <DropdownMenuItem
+              key={size}
+              onSelect={() => {
+                editor
+                  .chain()
+                  .focus()
+                  .insertTable({
+                    rows: size,
+                    cols: size,
+                    withHeaderRow: true,
+                  })
+                  .run();
+              }}
+            >
+              {size} × {size} table
+            </DropdownMenuItem>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {/* Bold, Italic, Underline */}
-
-      <div className="ml-auto shrink-0">
-        {/* More dropdown */}
+      <div className="ml-auto flex shrink-0 items-center">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="size-8 shrink-0"
+              size="icon-sm"
+              className="size-8"
               aria-label="More formatting options"
               title="More formatting options"
             >
@@ -426,18 +520,19 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
 
           <DropdownMenuContent
             align="end"
-            className="w-56 max-h-[min(70vh,400px)] overflow-y-auto"
+            className="max-h-[min(70vh,400px)] w-56 overflow-y-auto"
           >
             <DropdownMenuLabel>Text styles</DropdownMenuLabel>
 
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() => editor.chain().focus().setParagraph().run()}
             >
-              <Pilcrow className="mr-2 size-4" />
               Paragraph
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() =>
                 editor.chain().focus().toggleHeading({ level: 1 }).run()
               }
@@ -447,6 +542,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() =>
                 editor.chain().focus().toggleHeading({ level: 2 }).run()
               }
@@ -457,34 +553,45 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuLabel>Lists</DropdownMenuLabel>
+            <DropdownMenuLabel>Formatting</DropdownMenuLabel>
 
             <DropdownMenuItem
-              onSelect={() => editor.chain().focus().toggleBulletList().run()}
+              disabled={!isEditable}
+              onSelect={() => editor.chain().focus().toggleStrike().run()}
             >
-              <List className="mr-2 size-4" />
-              Bulleted list
+              <Strikethrough className="mr-2 size-4" />
+              Strikethrough
             </DropdownMenuItem>
 
             <DropdownMenuItem
-              onSelect={() => editor.chain().focus().toggleOrderedList().run()}
+              disabled={!isEditable}
+              onSelect={() => editor.chain().focus().toggleHighlight().run()}
             >
-              <ListOrdered className="mr-2 size-4" />
-              Numbered list
+              <Highlighter className="mr-2 size-4" />
+              Highlight
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              disabled={!isEditable}
+              onSelect={() => editor.chain().focus().toggleBlockquote().run()}
+            >
+              Blockquote
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+
+            <DropdownMenuLabel>Lists and alignment</DropdownMenuLabel>
+
+            <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() => editor.chain().focus().toggleTaskList().run()}
             >
               <ListTodo className="mr-2 size-4" />
               Checklist
             </DropdownMenuItem>
 
-            <DropdownMenuSeparator />
-
-            <DropdownMenuLabel>Alignment</DropdownMenuLabel>
-
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() => editor.chain().focus().setTextAlign("left").run()}
             >
               <AlignLeft className="mr-2 size-4" />
@@ -492,6 +599,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() =>
                 editor.chain().focus().setTextAlign("center").run()
               }
@@ -501,6 +609,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() =>
                 editor.chain().focus().setTextAlign("right").run()
               }
@@ -510,6 +619,7 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() =>
                 editor.chain().focus().setTextAlign("justify").run()
               }
@@ -520,30 +630,8 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
 
             <DropdownMenuSeparator />
 
-            <DropdownMenuLabel>Other formatting</DropdownMenuLabel>
-
             <DropdownMenuItem
-              onSelect={() => editor.chain().focus().toggleStrike().run()}
-            >
-              <Strikethrough className="mr-2 size-4" />
-              Strikethrough
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-              onSelect={() => editor.chain().focus().toggleHighlight().run()}
-            >
-              <Highlighter className="mr-2 size-4" />
-              Highlight
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
-              onSelect={() => editor.chain().focus().toggleBlockquote().run()}
-            >
-              <Quote className="mr-2 size-4" />
-              Blockquote
-            </DropdownMenuItem>
-
-            <DropdownMenuItem
+              disabled={!isEditable}
               onSelect={() => editor.chain().focus().setHorizontalRule().run()}
             >
               <Minus className="mr-2 size-4" />
@@ -555,292 +643,3 @@ export function DocumentToolbar({ editor }: DocumentToolbarProps) {
     </div>
   );
 }
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant="ghost"
-//     aria-label="Undo"
-//     disabled={!editorState?.canUndo}
-//     onMouseDown={(event) => event.preventDefault()}
-//     onClick={() => editor.chain().focus().undo().run()}
-//   >
-//     <Undo2 className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant="ghost"
-//     aria-label="Redo"
-//     disabled={!editorState?.canRedo}
-//     onMouseDown={(event) => event.preventDefault()}
-//     onClick={() => editor.chain().focus().redo().run()}
-//   >
-//     <Redo2 className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("bold") ? "secondary" : "ghost"}
-//     aria-label="Bold"
-//     title="Bold"
-//     onClick={() => editor.chain().focus().toggleBold().run()}
-//   >
-//     {" "}
-//     <Bold className="size-4" />{" "}
-//   </Button>
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("italic") ? "secondary" : "ghost"}
-//     aria-label="Italic"
-//     title="Italic"
-//     onClick={() => editor.chain().focus().toggleItalic().run()}
-//   >
-//     <Italic className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={
-//       editor.isActive("heading", { level: 1 }) ? "secondary" : "ghost"
-//     }
-//     aria-label="Heading 1"
-//     title="Heading 1"
-//     onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-//   >
-//     <Heading1 className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={
-//       editor.isActive("heading", { level: 2 }) ? "secondary" : "ghost"
-//     }
-//     aria-label="Heading 2"
-//     title="Heading 2"
-//     onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-//   >
-//     <Heading2 className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("paragraph") ? "secondary" : "ghost"}
-//     aria-label="Paragraph"
-//     title="Paragraph"
-//     onClick={() => editor.chain().focus().setParagraph().run()}
-//   >
-//     <Pilcrow className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("bulletList") ? "secondary" : "ghost"}
-//     aria-label="Bullet list"
-//     title="Bullet list"
-//     onClick={() => editor.chain().focus().toggleBulletList().run()}
-//   >
-//     <List className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("orderedList") ? "secondary" : "ghost"}
-//     aria-label="Numbered list"
-//     title="Numbered list"
-//     onClick={() => editor.chain().focus().toggleOrderedList().run()}
-//   >
-//     <ListOrdered className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("underline") ? "secondary" : "ghost"}
-//     aria-label="Underline"
-//     title="Underline"
-//     onClick={() => editor.chain().focus().toggleUnderline().run()}
-//   >
-//     <UnderlineIcon className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("strike") ? "secondary" : "ghost"}
-//     aria-label="Strikethrough"
-//     title="Strikethrough"
-//     onClick={() => editor.chain().focus().toggleStrike().run()}
-//   >
-//     <Strikethrough className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("highlight") ? "secondary" : "ghost"}
-//     aria-label="Highlight"
-//     title="Highlight"
-//     onMouseDown={(event) => event.preventDefault()}
-//     onClick={() => {
-//       const isDark = document.documentElement.classList.contains("dark");
-
-//       editor
-//         .chain()
-//         .focus()
-//         .toggleHighlight({
-//           color: isDark ? "#ffff00" : "#ffff00",
-//         })
-//         .run();
-//     }}
-//   >
-//     <Highlighter className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={
-//       editor.getAttributes("paragraph").textAlign === "left" ||
-//       editor.getAttributes("heading").textAlign === "left"
-//         ? "secondary"
-//         : "ghost"
-//     }
-//     onMouseDown={(event) => event.preventDefault()}
-//     aria-label="Align left"
-//     title="Align left"
-//     onClick={() => editor.chain().focus().setTextAlign("left").run()}
-//   >
-//     <AlignLeft className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={
-//       editor.getAttributes("paragraph").textAlign === "center" ||
-//       editor.getAttributes("heading").textAlign === "center"
-//         ? "secondary"
-//         : "ghost"
-//     }
-//     aria-label="Align center"
-//     title="Align center"
-//     onMouseDown={(event) => event.preventDefault()}
-//     onClick={() => {
-//       editor.chain().focus().setTextAlign("center").run();
-//     }}
-//   >
-//     <AlignCenter className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={
-//       editor.getAttributes("paragraph").textAlign === "right" ||
-//       editor.getAttributes("heading").textAlign === "right"
-//         ? "secondary"
-//         : "ghost"
-//     }
-//     onMouseDown={(event) => event.preventDefault()}
-//     aria-label="Align right"
-//     title="Align right"
-//     onClick={() => editor.chain().focus().setTextAlign("right").run()}
-//   >
-//     <AlignRight className="size-4" />
-//   </Button>
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={
-//       editor.getAttributes("paragraph").textAlign === "justify" ||
-//       editor.getAttributes("heading").textAlign === "justify"
-//         ? "secondary"
-//         : "ghost"
-//     }
-//     onMouseDown={(event) => event.preventDefault()}
-//     aria-label="Justify text"
-//     title="Justify text"
-//     onClick={() => editor.chain().focus().setTextAlign("justify").run()}
-//   >
-//     <AlignJustify className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("taskList") ? "secondary" : "ghost"}
-//     aria-label="Checklist"
-//     title="Checklist"
-//     onMouseDown={(event) => event.preventDefault()}
-//     onClick={() => editor.chain().focus().toggleTaskList().run()}
-//   >
-//     <ListTodo className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant={editor.isActive("blockquote") ? "secondary" : "ghost"}
-//     aria-label="Blockquote"
-//     title="Blockquote"
-//     onMouseDown={(event) => event.preventDefault()}
-//     // onClick={() => {
-//     //   console.log("Quote button clicked");
-//     //   console.log("Can toggle:", editor.can().toggleBlockquote());
-
-//     //   editor.chain().focus().toggleBlockquote().run();
-//     // }}
-//     onClick={() => {
-//       const { from, to } = editor.state.selection;
-
-//       console.log("Before:", editor.getJSON());
-
-//       editor.chain().focus().toggleBlockquote().run();
-
-//       console.log("After:", editor.getJSON());
-//       console.log("Is blockquote active:", editor.isActive("blockquote"));
-//     }}
-//   >
-//     <Quote className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-//   <Button
-//     type="button"
-//     size="icon"
-//     variant="ghost"
-//     aria-label="Insert horizontal divider"
-//     title="Horizontal divider"
-//     onMouseDown={(event) => event.preventDefault()}
-//     onClick={() => editor.chain().focus().setHorizontalRule().run()}
-//   >
-//     <Minus className="size-4" />
-//   </Button>
-
-//   <Separator orientation="vertical" className="mx-1 h-6" />
-
-// </div>

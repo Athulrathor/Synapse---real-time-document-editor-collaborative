@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -24,14 +25,12 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useState } from "react";
 
 export function WorkspacesSidebar() {
-
   const pathname = usePathname();
   const { workspaceId } = useParams<{ workspaceId: string }>();
 
-  const { state, toggleSidebar, isMobile } = useSidebar();
+  const { state,toggleSidebar, isMobile } = useSidebar();
 
   const basePath = `/workspaces/${workspaceId}`;
 
@@ -66,23 +65,26 @@ export function WorkspacesSidebar() {
   const isActiveRoute = (href: string) => pathname === href;
 
   const handleNavigation = () => {
-    if (isMobile && state === "expanded") {
+    if (isMobile) {
       toggleSidebar();
     }
   };
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader className="flex gap-3 py-3 sm:hidden">
+      <SidebarHeader className="border-b border-sidebar-border px-3 py-3 sm:hidden">
         <SidebarMenu>
-          <SidebarMenuItem className="flex h-11 items-center gap-2">
+          <SidebarMenuItem className="flex h-10 items-center gap-2">
             <SidebarMenuButton
               asChild
               size="lg"
               tooltip="Workspace"
-              className="flex"
+              className="min-w-0 flex-1"
             >
-              <Link href={`${basePath}/overview`} onClick={handleNavigation}>
+              <Link
+                href={`${basePath}/overview`}
+                onClick={handleNavigation}
+              >
                 <LayoutDashboard className="size-5 shrink-0" />
                 <span className="truncate text-base font-semibold">
                   Workspace
@@ -101,8 +103,8 @@ export function WorkspacesSidebar() {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="mt-4 px-2 sm:mt-20">
-        <SidebarMenu className="gap-2">
+      <SidebarContent className="gap-0 px-3 py-4 sm:pt-20">
+        <SidebarMenu className="gap-1.5">
           {menu.map(({ label, href, icon: Icon }) => {
             const isActive = isActiveRoute(href);
 
@@ -114,8 +116,8 @@ export function WorkspacesSidebar() {
                   tooltip={label}
                   className={
                     isActive
-                      ? "bg-synapse-gradient py-2 text-white hover:bg-synapse-gradient hover:text-white data-[active=true]:bg-synapse-gradient data-[active=true]:text-white md:py-4"
-                      : "py-2 md:py-4"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   }
                 >
                   <Link
@@ -123,8 +125,8 @@ export function WorkspacesSidebar() {
                     aria-current={isActive ? "page" : undefined}
                     onClick={handleNavigation}
                   >
-                    <Icon className="size-4 shrink-0 sm:mr-3" />
-                    <span>{label}</span>
+                    <Icon className="size-4 shrink-0" />
+                    <span className={`${state !== "expanded" ? "md:hidden" : ""}`}>{label}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -133,13 +135,17 @@ export function WorkspacesSidebar() {
         </SidebarMenu>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-2">
+      <SidebarFooter className="border-t border-sidebar-border p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Back to Dashboard">
+            <SidebarMenuButton
+              asChild
+              tooltip="Back to Dashboard"
+              className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
               <Link href="/dashboard" onClick={handleNavigation}>
-                <ArrowLeft className="size-4" />
-                <span>Back to Dashboard</span>
+                <ArrowLeft className="size-4 shrink-0" />
+                <span className={`${state !== "expanded" ? "md:hidden" : ""}`}>Back to Dashboard</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

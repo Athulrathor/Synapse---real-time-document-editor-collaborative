@@ -1,11 +1,15 @@
+
 "use client";
 
 import { useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Mail, AlertCircle, CheckCircle2 } from "lucide-react";
 
 import { useAuthStore } from "@/stores/auth-store-ui";
+
 import { Button } from "@/components/ui/button";
+
 import {
   useAcceptWorkspaceInvitation,
   useRejectWorkspaceInvitation,
@@ -15,7 +19,6 @@ type InvitationAction = "accept" | "reject";
 
 export default function InvitationsPage() {
   const searchParams = useSearchParams();
-  const router = useRouter();
 
   const user = useAuthStore((state) => state.user);
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -30,10 +33,11 @@ export default function InvitationsPage() {
   const acceptMutation = useAcceptWorkspaceInvitation();
   const rejectMutation = useRejectWorkspaceInvitation();
 
-  const isSubmitting = acceptMutation.isPending || rejectMutation.isPending;
+  const isSubmitting =
+    acceptMutation.isPending || rejectMutation.isPending;
 
   const handleInvitation = async (action: InvitationAction) => {
-    if (!token || isSubmitting) return;
+    if (!token || isSubmitting || message) return;
 
     setLoading(action);
     setError("");
@@ -62,20 +66,34 @@ export default function InvitationsPage() {
 
   if (authStatus === "loading") {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <p className="text-sm text-muted-foreground">
-          Checking your session...
-        </p>
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <div className="space-y-3 text-center">
+          <div className="mx-auto size-10 animate-pulse rounded-full bg-muted" />
+          <p className="text-sm text-muted-foreground">
+            Checking your session...
+          </p>
+        </div>
       </div>
     );
   }
 
   if (!token) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center p-4">
-        <p className="text-sm text-muted-foreground">
-          Invitation token is missing or invalid.
-        </p>
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <div className="w-full max-w-md space-y-3 rounded-lg border bg-card p-6 text-center">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-muted">
+            <AlertCircle className="size-6 text-muted-foreground" />
+          </div>
+
+          <h1 className="text-lg font-semibold">
+            Invalid invitation
+          </h1>
+
+          <p className="text-sm leading-6 text-muted-foreground">
+            The invitation token is missing or invalid. Please check the
+            invitation link and try again.
+          </p>
+        </div>
       </div>
     );
   }
@@ -84,14 +102,27 @@ export default function InvitationsPage() {
     const returnUrl = `/invitations?token=${encodeURIComponent(token)}`;
 
     return (
-      <div className="flex min-h-[60vh] items-center justify-center p-4">
-        <div className="space-y-3 text-center">
-          <h1 className="text-xl font-semibold">Sign in to continue</h1>
-          <p className="text-sm text-muted-foreground">
-            Sign in with the email address that received this invitation.
-          </p>
-          <Button asChild>
-            <Link href={`/login?returnUrl=${encodeURIComponent(returnUrl)}`}>
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <div className="w-full max-w-md space-y-5 rounded-lg border bg-card p-6 text-center sm:p-8">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10">
+            <Mail className="size-6 text-primary" />
+          </div>
+
+          <div className="space-y-2">
+            <h1 className="text-xl font-semibold tracking-tight">
+              Sign in to continue
+            </h1>
+
+            <p className="text-sm leading-6 text-muted-foreground">
+              Sign in with the email address that received this invitation
+              to continue.
+            </p>
+          </div>
+
+          <Button asChild className="w-full">
+            <Link
+              href={`/login?returnUrl=${encodeURIComponent(returnUrl)}`}
+            >
               Sign in
             </Link>
           </Button>
@@ -101,65 +132,94 @@ export default function InvitationsPage() {
   }
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6 rounded-xl border bg-card p-6 shadow-sm">
-        <div className="space-y-2 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-2xl">
-            ✉
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md space-y-6 rounded-lg border bg-card p-5 sm:p-7">
+        {/* Header */}
+        <div className="space-y-3 text-center">
+          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary/10">
+            <Mail className="size-6 text-primary" />
           </div>
 
-          <h1 className="text-xl font-semibold tracking-tight">
-            Workspace invitation
-          </h1>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-semibold tracking-tight">
+              Workspace invitation
+            </h1>
 
-          <p className="text-sm text-muted-foreground">
-            You have been invited to join a workspace. Review your invitation
-            before responding.
-          </p>
+            <p className="text-sm leading-6 text-muted-foreground">
+              You have been invited to join a workspace. Review your
+              invitation before responding.
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-lg bg-muted/50 p-4 text-sm">
-          <p className="text-muted-foreground">Signed in as</p>
-          <p className="mt-1 font-medium">{user.email}</p>
-          <p className="mt-3 text-muted-foreground">Invitation token</p>
-          <p className="mt-1 break-all font-mono text-xs">
-            {`${token.slice(0, 8)}••••••••`}
-          </p>
+        {/* Invitation details */}
+        <div className="space-y-3 rounded-md border bg-muted/30 p-4">
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">
+              Signed in as
+            </p>
+            <p className="break-all text-sm font-medium text-foreground">
+              {user.email}
+            </p>
+          </div>
+
+          <div className="border-t border-border" />
+
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">
+              Invitation reference
+            </p>
+            <p className="break-all font-mono text-xs text-muted-foreground">
+              {`${token.slice(0, 8)}••••••••`}
+            </p>
+          </div>
         </div>
 
+        {/* Feedback */}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/5 p-3"
+          >
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <p className="text-sm leading-5 text-destructive">{error}</p>
+          </div>
         )}
 
         {message && (
-          <p role="status" className="text-sm text-green-600">
-            {message}
-          </p>
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-green-600/20 bg-green-600/5 p-3"
+          >
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-green-600" />
+            <p className="text-sm leading-5 text-green-600">{message}</p>
+          </div>
         )}
 
-        <div className="flex flex-col gap-3">
+        {/* Actions */}
+        <div className="space-y-3">
           <Button
+            type="button"
             className="w-full"
-            disabled={loading !== null || !!message}
+            disabled={isSubmitting || !!message}
             onClick={() => handleInvitation("accept")}
           >
             {loading === "accept" ? "Accepting..." : "Accept invitation"}
           </Button>
 
           <Button
+            type="button"
             variant="outline"
             className="w-full"
-            disabled={loading !== null || !!message}
+            disabled={isSubmitting || !!message}
             onClick={() => handleInvitation("reject")}
           >
             {loading === "reject" ? "Rejecting..." : "Reject invitation"}
           </Button>
         </div>
 
-        <p className="text-center text-xs text-muted-foreground">
-          Accepting or rejecting this invitation requires your confirmation.
+        <p className="text-center text-xs leading-5 text-muted-foreground">
+          You can choose whether or not to join this workspace.
         </p>
       </div>
     </div>

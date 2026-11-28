@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -47,20 +48,24 @@ export function QuickActions({
   onCreateDocument,
 }: QuickActionsProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Quick Actions</CardTitle>
-        <CardDescription>
+    <Card className="min-w-0 shadow-none">
+      <CardHeader className="gap-1">
+        <CardTitle className="text-base font-semibold">
+          Quick Actions
+        </CardTitle>
+
+        <CardDescription className="text-sm">
           Jump back into your work.
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-3">
         <Button
-          className="w-full justify-start"
+          type="button"
           onClick={onCreateDocument}
+          className="h-10 w-full justify-start gap-2"
         >
-          <FilePlus2 className="size-4" />
+          <FilePlus2 aria-hidden="true" className="size-4" />
           Create new document
         </Button>
 
@@ -73,13 +78,18 @@ export function QuickActions({
                 key={action.href}
                 asChild
                 variant="ghost"
-                className="h-auto w-full justify-between px-3 py-3"
+                className="h-auto min-h-14 w-full justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted"
               >
                 <Link href={action.href}>
                   <span className="flex min-w-0 items-center gap-3">
-                    <Icon className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                      <Icon
+                        aria-hidden="true"
+                        className="size-4 text-muted-foreground"
+                      />
+                    </span>
 
-                    <span className="min-w-0 text-left">
+                    <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">
                         {action.title}
                       </span>
@@ -90,7 +100,10 @@ export function QuickActions({
                     </span>
                   </span>
 
-                  <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-muted-foreground"
+                  />
                 </Link>
               </Button>
             );

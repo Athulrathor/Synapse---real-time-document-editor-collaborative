@@ -1,7 +1,10 @@
 
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type FormEvent } from "react";
+import { LoaderCircle, Mail, UserPlus } from "lucide-react";
+
+import { useSendWorkspaceInvitation } from "@/hooks/use-workspace";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,8 +26,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { useSendWorkspaceInvitation } from "@/hooks/use-workspace";
-
 type InvitationRole = "ADMIN" | "EDITOR" | "VIEWER";
 
 interface InviteMemberDialogProps {
@@ -38,17 +39,43 @@ export function InviteMemberDialog({
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InvitationRole>("EDITOR");
 
+  const id = useId();
+  const emailId = `${id}-email`;
+  const roleId = `${id}-role`;
+
   const sendInvitation = useSendWorkspaceInvitation(workspaceId);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  const normalizedEmail = email.trim();
+
+  function resetForm() {
+    setEmail("");
+    setRole("EDITOR");
+    sendInvitation.reset();
+  }
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (sendInvitation.isPending) return;
+
+    setOpen(nextOpen);
+
+    if (!nextOpen) {
+      resetForm();
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!normalizedEmail || sendInvitation.isPending) return;
+
     sendInvitation.mutate(
-      { email: email.trim(), role },
+      {
+        email: normalizedEmail,
+        role,
+      },
       {
         onSuccess: () => {
-          setEmail("");
-          setRole("EDITOR");
+          resetForm();
           setOpen(false);
         },
       },
@@ -56,80 +83,126 @@ export function InviteMemberDialog({
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!sendInvitation.isPending) setOpen(nextOpen);
-      }}
-    >
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button>Invite member</Button>
+        <Button>
+          <UserPlus className="size-4" />
+          Invite member
+        </Button>
       </DialogTrigger>
 
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
+          <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/10">
+            <Mail className="size-5 text-primary" />
+          </div>
+
           <DialogTitle>Invite a member</DialogTitle>
+
           <DialogDescription>
-            Send an invitation to join this workspace.
+            Invite someone to collaborate in this workspace. They will receive
+            an invitation by email.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="invite-email">Email address</Label>
+            <Label htmlFor={emailId}>Email address</Label>
+
             <Input
-              id="invite-email"
+              id={emailId}
               type="email"
+              autoComplete="email"
               placeholder="name@example.com"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               required
+              maxLength={254}
+              disabled={sendInvitation.isPending}
             />
+
+            <p className="text-xs text-muted-foreground">
+              Enter the email address of the person you want to invite.
+            </p>
           </div>
 
           <div className="space-y-2">
-            <Label>Workspace role</Label>
+            <Label htmlFor={roleId}>Workspace role</Label>
+
             <Select
               value={role}
               onValueChange={(value) => setRole(value as InvitationRole)}
+              disabled={sendInvitation.isPending}
             >
-              <SelectTrigger>
+              <SelectTrigger id={roleId}>
                 <SelectValue placeholder="Select a role" />
               </SelectTrigger>
 
-              <SelectContent className="p-1.5">
-                <SelectItem value="ADMIN">Admin</SelectItem>
-                <SelectItem value="EDITOR">Editor</SelectItem>
-                <SelectItem value="VIEWER">Viewer</SelectItem>
+              <SelectContent>
+                <SelectItem value="ADMIN">
+                  <div className="flex flex-col gap-0.5">
+                    <span>Admin</span>
+                    <span className="text-xs text-muted-foreground">
+                      Manage workspace and members
+                    </span>
+                  </div>
+                </SelectItem>
+
+                <SelectItem value="EDITOR">
+                  <div className="flex flex-col gap-0.5">
+                    <span>Editor</span>
+                    <span className="text-xs text-muted-foreground">
+                      Create and edit documents
+                    </span>
+                  </div>
+                </SelectItem>
+
+                <SelectItem value="VIEWER">
+                  <div className="flex flex-col gap-0.5">
+                    <span>Viewer</span>
+                    <span className="text-xs text-muted-foreground">
+                      View workspace documents
+                    </span>
+                  </div>
+                </SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {sendInvitation.isError && (
-            <p className="text-sm text-destructive" role="alert">
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+            >
               {sendInvitation.error instanceof Error
                 ? sendInvitation.error.message
-                : "Unable to send invitation."}
-            </p>
+                : "Unable to send invitation. Please try again."}
+            </div>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-2">
             <Button
               type="button"
               variant="outline"
               disabled={sendInvitation.isPending}
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
 
             <Button
               type="submit"
-              disabled={sendInvitation.isPending || !email.trim()}
+              disabled={sendInvitation.isPending || !normalizedEmail}
+              className="w-full sm:w-auto"
             >
-              {sendInvitation.isPending
-                ? "Sending..."
-                : "Send invitation"}
+              {sendInvitation.isPending ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Mail className="size-4" />
+              )}
+
+              {sendInvitation.isPending ? "Sending..." : "Send invitation"}
             </Button>
           </DialogFooter>
         </form>

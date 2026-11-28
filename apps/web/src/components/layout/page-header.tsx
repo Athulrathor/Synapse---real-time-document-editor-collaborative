@@ -1,4 +1,6 @@
+
 import type { ReactNode } from "react";
+
 import {
   PageBreadcrumb,
   type BreadcrumbItemData,
@@ -14,13 +16,13 @@ export function PageHeader({
   actions,
 }: PageHeaderProps) {
   return (
-    <header className="flex min-w-0 items-center justify-between gap-3 w-full px-0 md:px-3 py-3 sm:px-2">
+    <header className="flex w-full min-w-0 items-center justify-between border-b gap-3 py-3 sm:py-4">
       <div className="min-w-0 flex-1">
         <PageBreadcrumb items={breadcrumbs} />
       </div>
 
       {actions && (
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           {actions}
         </div>
       )}

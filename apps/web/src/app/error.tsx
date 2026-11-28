@@ -1,7 +1,10 @@
+
 "use client";
 
 import { useEffect } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -14,27 +17,36 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <div className="flex max-w-md flex-col items-center text-center">
-        <div className="mb-6 flex size-16 items-center justify-center rounded-2xl border bg-muted">
-          <AlertTriangle className="size-8 text-destructive" />
+    <main className="flex min-h-svh items-center justify-center bg-background px-4 py-12 text-foreground">
+      <div className="flex w-full max-w-md flex-col items-center text-center">
+        {/* Icon */}
+        <div className="mb-6 flex size-16 items-center justify-center rounded-xl border border-border bg-muted">
+          <AlertTriangle
+            aria-hidden="true"
+            className="size-8 text-destructive"
+          />
         </div>
 
-        <h1 className="text-2xl font-semibold tracking-tight">
+        {/* Heading */}
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
           Something went wrong
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          An unexpected error occurred. Please try again.
+        {/* Description */}
+        <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+          An unexpected error occurred. Please try again. If the problem
+          continues, try refreshing the page.
         </p>
 
-        <button
+        {/* Retry action */}
+        <Button
+          type="button"
           onClick={reset}
-          className="mt-6 inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          className="mt-6 h-10 gap-2"
         >
-          <RotateCcw className="size-4" />
+          <RotateCcw aria-hidden="true" className="size-4" />
           Try again
-        </button>
+        </Button>
       </div>
     </main>
   );

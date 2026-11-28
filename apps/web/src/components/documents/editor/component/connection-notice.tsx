@@ -1,3 +1,4 @@
+
 "use client";
 
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
@@ -19,17 +20,17 @@ export function ConnectionNotice({
   return (
     <Alert
       variant="destructive"
-      className="flex flex-col gap-3 rounded-none border-x-0 border-t-0 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
     >
-      <div className="flex min-w-0 items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0" />
+      <div className="flex min-w-0 items-start gap-3">
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
 
-        <div className="min-w-0">
-          <AlertTitle className="text-sm">
+        <div className="min-w-0 space-y-1">
+          <AlertTitle className="text-sm font-semibold leading-5 text-foreground">
             Document connection issue
           </AlertTitle>
 
-          <AlertDescription className="wrap-break-words text-xs">
+          <AlertDescription className="break-words text-sm leading-5 text-muted-foreground">
             {message}
           </AlertDescription>
         </div>
@@ -42,14 +43,13 @@ export function ConnectionNotice({
           variant="outline"
           disabled={isRetrying}
           onClick={onRetry}
-          className="w-full shrink-0 sm:w-auto"
+          className="h-9 w-full shrink-0 border-destructive/25 bg-background text-foreground hover:border-destructive/40 hover:bg-destructive/5 sm:w-auto"
         >
           {isRetrying ? (
             <Loader2 className="mr-2 size-3.5 animate-spin" />
           ) : (
             <RefreshCw className="mr-2 size-3.5" />
           )}
-
           {isRetrying ? "Retrying..." : "Retry"}
         </Button>
       )}

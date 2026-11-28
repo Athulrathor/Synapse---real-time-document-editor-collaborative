@@ -13,10 +13,6 @@ import {
 } from "@/types/document.type";
 import { documentService } from "@/apis/document-api";
 
-/* -------------------------------------------------------------------------- */
-/* Query Keys                                                                 */
-/* -------------------------------------------------------------------------- */
-
 const documentKeys = {
   all: ["documents"] as const,
 

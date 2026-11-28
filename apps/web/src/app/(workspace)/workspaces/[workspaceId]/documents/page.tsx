@@ -1,21 +1,26 @@
-"use client"
+
+"use client";
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
 
-import DocumentToolbar from "@/components/documents/documentPage/document-toolbar";
 import DocumentsHeader from "@/components/documents/documentPage/document-header";
+import DocumentToolbar from "@/components/documents/documentPage/document-toolbar";
 import DocumentListing from "@/components/documents/documentPage/document-listing";
+
 import { useDebounce } from "@/hooks/use-debounce";
+
+type DocumentStatus = "ALL" | "DRAFT" | "PUBLISHED";
+type DocumentSort = "UPDATED_DESC" | "UPDATED_ASC" | "TITLE_ASC" | "TITLE_DESC";
 
 export default function DocumentsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
 
-  const [search, setSearch] = useState<string>("");
-  const [status, setStatus] = useState<string>("ALL");
-  const [sort, setSort] = useState<string>("UPDATED_DESC");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<DocumentStatus>("ALL");
+  const [sort, setSort] = useState<DocumentSort>("UPDATED_DESC");
 
-  const debouncedSearch = useDebounce(search,300);
+  const debouncedSearch = useDebounce(search, 300);
 
   return (
     <section className="w-full space-y-6">
@@ -25,9 +30,22 @@ export default function DocumentsPage() {
         search={search}
         onSearchChange={setSearch}
         status={status}
-        onStatusChange={setStatus}
+        onStatusChange={(value) => {
+          if (value === "ALL" || value === "DRAFT" || value === "PUBLISHED") {
+            setStatus(value);
+          }
+        }}
         sort={sort}
-        onSortChange={setSort}
+        onSortChange={(value) => {
+          if (
+            value === "UPDATED_DESC" ||
+            value === "UPDATED_ASC" ||
+            value === "TITLE_ASC" ||
+            value === "TITLE_DESC"
+          ) {
+            setSort(value);
+          }
+        }}
       />
 
       <DocumentListing

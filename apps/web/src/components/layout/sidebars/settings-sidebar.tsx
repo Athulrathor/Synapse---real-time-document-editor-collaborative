@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -9,7 +10,6 @@ import {
   ShieldCheck,
   Monitor,
   Bell,
-  Users,
   X,
   ArrowLeft,
 } from "lucide-react";
@@ -27,11 +27,6 @@ import {
 } from "@/components/ui/sidebar";
 
 const settingsMenu = [
-  // {
-  //   label: "General",
-  //   href: "/settings",
-  //   icon: Settings2,
-  // },
   {
     label: "Profile",
     href: "/settings/profile",
@@ -57,43 +52,33 @@ const settingsMenu = [
     href: "/settings/security",
     icon: ShieldCheck,
   },
-  // {
-  //   label: "Workspaces",
-  //   href: "/settings/workspaces",
-  //   icon: Users,
-  // },
 ];
 
 export function SettingsSidebar() {
   const pathname = usePathname();
-  const { state, toggleSidebar,isMobile } = useSidebar();
+  const { state, toggleSidebar, isMobile } = useSidebar();
 
   const isActiveRoute = (href: string) =>
-    href === "/settings"
-      ? pathname === href
-      : pathname === href || pathname.startsWith(`${href}/`);
+    pathname === href || pathname.startsWith(`${href}/`);
 
   const handleNavigation = () => {
     if (isMobile) {
       toggleSidebar();
-    } else {
-      // Collapse only if currently expanded
-      if (state === "expanded") {
-        toggleSidebar();
-      }
+    } else if (state === "expanded") {
+      toggleSidebar();
     }
   };
 
   return (
     <Sidebar collapsible="icon" variant="sidebar">
-      <SidebarHeader className="flex gap-3 py-3 sm:hidden">
+      <SidebarHeader className="border-b border-sidebar-border px-3 py-3 sm:hidden">
         <SidebarMenu>
-          <SidebarMenuItem className="flex h-11 items-center gap-2">
+          <SidebarMenuItem className="flex h-10 items-center gap-2">
             <SidebarMenuButton
               asChild
               size="lg"
               tooltip="Settings"
-              className="flex"
+              className="min-w-0 flex-1"
             >
               <Link href="/settings">
                 <Settings2 className="size-5 shrink-0" />
@@ -106,9 +91,7 @@ export function SettingsSidebar() {
             <SidebarMenuButton
               onClick={toggleSidebar}
               aria-label="Close sidebar"
-              className={`!size-8 !min-h-8 !min-w-8 shrink-0 justify-center p-0 ${
-                state === "collapsed" ? "hidden max-md:flex" : "flex"
-              }`}
+              className="!size-8 !min-h-8 !min-w-8 shrink-0 justify-center p-0"
             >
               <X className="size-4" />
             </SidebarMenuButton>
@@ -116,8 +99,8 @@ export function SettingsSidebar() {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="px-2 mt-4 sm:mt-20">
-        <SidebarMenu className="gap-2">
+      <SidebarContent className="gap-0 px-3 py-4 sm:pt-20">
+        <SidebarMenu className="gap-1.5">
           {settingsMenu.map(({ label, href, icon: Icon }) => {
             const isActive = isActiveRoute(href);
 
@@ -129,8 +112,8 @@ export function SettingsSidebar() {
                   tooltip={label}
                   className={
                     isActive
-                      ? "bg-synapse-gradient py-2 text-white hover:bg-synapse-gradient hover:text-white data-[active=true]:bg-synapse-gradient data-[active=true]:text-white md:py-4"
-                      : "py-2 md:py-4"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
                   }
                 >
                   <Link
@@ -138,8 +121,8 @@ export function SettingsSidebar() {
                     aria-current={isActive ? "page" : undefined}
                     onClick={handleNavigation}
                   >
-                    <Icon className="size-4 shrink-0 sm:mr-3" />
-                    <span>{label}</span>
+                    <Icon className="size-4 shrink-0" />
+                    <span className={`${state !== "expanded" ? "md:hidden" : ""}`}>{label}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -148,13 +131,17 @@ export function SettingsSidebar() {
         </SidebarMenu>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-2">
+      <SidebarFooter className="border-t border-sidebar-border p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Back to Dashboard">
-              <Link href="/dashboard">
-                <ArrowLeft className="size-4" />
-                <span>Back to Dashboard</span>
+            <SidebarMenuButton
+              asChild
+              tooltip="Back to Dashboard"
+              className="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
+              <Link href="/dashboard" onClick={handleNavigation}>
+                <ArrowLeft className="size-4 shrink-0" />
+                <span className={`${state !== "expanded" ? "md:hidden" : ""}`}>Back to Dashboard</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

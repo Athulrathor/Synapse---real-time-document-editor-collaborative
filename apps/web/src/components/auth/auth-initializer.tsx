@@ -4,12 +4,21 @@
 import { useEffect } from "react";
 import { useAuthStore } from "@/stores/auth-store-ui";
 
-export function AuthInitializer() {
-  const initializeAuth = useAuthStore((state) => state.initializeAuth);
+let initializationPromise: Promise<void> | null = null;
 
+export function AuthInitializer() {
   useEffect(() => {
-    void initializeAuth();
-  }, [initializeAuth]);
+    if (!initializationPromise) {
+      initializationPromise = useAuthStore
+        .getState()
+        .initializeAuth()
+        .finally(() => {
+          initializationPromise = null;
+        });
+    }
+
+    void initializationPromise;
+  }, []);
 
   return null;
 }

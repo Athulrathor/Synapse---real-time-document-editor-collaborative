@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams } from "next/navigation";
@@ -12,7 +13,10 @@ export function EditorRouteBreadcrumbs() {
     documentId: string;
   }>();
 
-  const { data: document, isPending } = useDocument(params.documentId);
+  const workspaceId = params.workspaceId;
+  const documentId = params.documentId;
+
+  const { data: document, isPending } = useDocument(documentId);
 
   const items: BreadcrumbItemData[] = [
     {
@@ -20,15 +24,17 @@ export function EditorRouteBreadcrumbs() {
       href: "/dashboard",
     },
     {
-      label: document?.workspace?.name ?? "Workspace",
-      href: `/workspaces/${params.workspaceId}`,
+      label: document?.workspace?.name || "Workspace",
+      href: `/workspaces/${workspaceId}`,
     },
     {
       label: "Documents",
-      href: `/workspaces/${params.workspaceId}/documents`,
+      href: `/workspaces/${workspaceId}/documents`,
     },
     {
-      label: isPending ? "Loading document..." : document?.title ?? "Document",
+      label: isPending
+        ? "Loading document..."
+        : document?.title || "Untitled document",
     },
   ];
 

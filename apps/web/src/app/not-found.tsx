@@ -1,32 +1,44 @@
+
 import Link from "next/link";
 import { ArrowLeft, FileQuestion } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
+
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <div className="flex max-w-md flex-col items-center text-center">
-        <div className="mb-6 flex size-16 items-center justify-center rounded-2xl border bg-muted">
-          <FileQuestion className="size-8 text-muted-foreground" />
+    <main className="flex min-h-svh items-center justify-center bg-background px-4 py-12 text-foreground">
+      <div className="flex w-full max-w-md flex-col items-center text-center">
+        {/* Icon */}
+        <div className="mb-6 flex size-16 items-center justify-center rounded-xl border border-border bg-muted">
+          <FileQuestion
+            aria-hidden="true"
+            className="size-8 text-muted-foreground"
+          />
         </div>
 
-        <p className="text-sm font-medium text-primary">404 Error</p>
+        {/* Error label */}
+        <p className="text-sm font-semibold tracking-wide text-primary">
+          404 Error
+        </p>
 
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+        {/* Heading */}
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
           Page not found
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Sorry, we couldn&apos;t find the page you&apos;re looking for. It may
-          have been moved or doesn&apos;t exist.
+        {/* Description */}
+        <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
+          Sorry, we couldn&apos;t find the page you&apos;re looking for.
+          It may have been moved or no longer exists.
         </p>
 
-        <Link
-          href="/"
-          className="mt-6 inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <ArrowLeft className="size-4" />
-          Back to home
-        </Link>
+        {/* Action */}
+        <Button asChild className="mt-6 h-10 gap-2">
+          <Link href="/">
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Back to home
+          </Link>
+        </Button>
       </div>
     </main>
   );

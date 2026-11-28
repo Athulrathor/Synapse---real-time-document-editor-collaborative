@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -5,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { useAuthStore } from "@/stores/auth-store-ui";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,10 +29,11 @@ function PasswordField({
   minLength,
 }: PasswordFieldProps) {
   return (
-    <div className="grid gap-1.5 md:grid-cols-[200px_minmax(0,1fr)] md:items-center md:gap-4">
-      <Label htmlFor={id} className="text-xs sm:text-sm">
+    <div className="grid gap-2 md:grid-cols-[200px_minmax(0,1fr)] md:items-center md:gap-6">
+      <Label htmlFor={id} className="text-sm font-medium">
         {label}
       </Label>
+
       <Input
         id={id}
         type="password"
@@ -39,9 +42,8 @@ function PasswordField({
         maxLength={128}
         required
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        // text-base on mobile prevents iOS Safari zooming on focus
-        className="h-9 w-full text-base sm:h-10 sm:text-sm md:max-w-md"
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 w-full text-base sm:max-w-lg sm:text-sm"
       />
     </div>
   );
@@ -72,12 +74,19 @@ export default function SecuritySettingsPage() {
     setIsSubmitting(true);
 
     try {
-      await changePassword(currentPassword, newPassword, confirmPassword);
+      await changePassword(
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      );
+
       toast.success("Password changed successfully. Please log in again.");
       router.replace("/login");
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Unable to change password.",
+        error instanceof Error
+          ? error.message
+          : "Unable to change password.",
       );
     } finally {
       setIsSubmitting(false);
@@ -85,55 +94,65 @@ export default function SecuritySettingsPage() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold sm:text-xl md:text-2xl">
+    <div className="w-full space-y-6">
+      {/* Page heading */}
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Security
         </h1>
-        <p className="text-xs text-muted-foreground sm:text-sm">
+
+        <p className="text-sm leading-6 text-muted-foreground">
           Manage your account security and authentication.
         </p>
-      </div>
+      </header>
 
-      <section className="space-y-3 rounded-lg border p-3 sm:space-y-4 sm:p-4 md:p-5">
-        <div>
-          <h2 className="text-sm font-semibold sm:text-base">
+      {/* Change password */}
+      <section className="w-full max-w-4xl space-y-6 rounded-lg border bg-card p-4 sm:p-6">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground">
             Change password
           </h2>
-          <p className="text-[11px] text-muted-foreground sm:text-xs md:text-sm">
+
+          <p className="text-sm leading-6 text-muted-foreground">
             Update your password to keep your account secure.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
-          <PasswordField
-            id="currentPassword"
-            label="Current password"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={setCurrentPassword}
-          />
-          <PasswordField
-            id="newPassword"
-            label="New password"
-            autoComplete="new-password"
-            minLength={6}
-            value={newPassword}
-            onChange={setNewPassword}
-          />
-          <PasswordField
-            id="confirmPassword"
-            label="Confirm new password"
-            autoComplete="new-password"
-            minLength={6}
-            value={confirmPassword}
-            onChange={setConfirmPassword}
-          />
+        <div className="border-t border-border" />
 
-          <div className="flex justify-end pt-1 sm:pt-2">
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-5">
+            <PasswordField
+              id="currentPassword"
+              label="Current password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+            />
+
+            <PasswordField
+              id="newPassword"
+              label="New password"
+              autoComplete="new-password"
+              minLength={6}
+              value={newPassword}
+              onChange={setNewPassword}
+            />
+
+            <PasswordField
+              id="confirmPassword"
+              label="Confirm new password"
+              autoComplete="new-password"
+              minLength={6}
+              value={confirmPassword}
+              onChange={setConfirmPassword}
+            />
+          </div>
+
+          <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
             <Button
               type="submit"
-              size="sm"
+              size="default"
               disabled={isSubmitting}
               className="w-full sm:w-auto"
             >

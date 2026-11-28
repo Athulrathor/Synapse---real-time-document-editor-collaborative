@@ -1,3 +1,4 @@
+
 import { EditorClient } from "@/components/documents/editor/component/editor-client";
 
 interface DocumentEditorPageProps {
@@ -14,11 +15,10 @@ export default async function DocumentEditorPage({
 
   return (
     <section className="flex min-h-0 w-full flex-1 flex-col">
-      {/* Editor header */}
-      <EditorClient workspaceId={workspaceId} documentId={documentId} />
-      {/* Formatting toolbar */}
-      {/* Editor workspace */}
-      {/* Collaboration interface */}
+      <EditorClient
+        workspaceId={workspaceId}
+        documentId={documentId}
+      />
     </section>
   );
 }

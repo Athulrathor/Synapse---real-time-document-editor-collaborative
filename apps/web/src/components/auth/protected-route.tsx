@@ -1,47 +1,3 @@
-// "use client";
-
-// import type { ReactNode } from "react";
-// import { useEffect, useState } from "react";
-// import { useRouter } from "next/navigation";
-// import { useAuthStore } from "@/stores/auth-store-ui";
-// import { WorkspaceLoadingScreen } from "../animations/loading-main";
-
-// interface ProtectedRouteProps {
-//   children: ReactNode;
-// }
-
-// const MIN_LOADING_DURATION = 3500;
-
-// export function ProtectedRoute({ children }: ProtectedRouteProps) {
-//   const router = useRouter();
-//   const status = useAuthStore((state) => state.status);
-
-//   const [minimumTimeElapsed, setMinimumTimeElapsed] = useState(false);
-
-//   useEffect(() => {
-//     const timer = window.setTimeout(() => {
-//       setMinimumTimeElapsed(true);
-//     }, MIN_LOADING_DURATION);
-
-//     return () => window.clearTimeout(timer);
-//   }, []);
-
-//   useEffect(() => {
-//     if (status === "unauthenticated") {
-//       router.replace("/login");
-//     }
-//   }, [status, router]);
-
-//   if (status === "loading" || !minimumTimeElapsed) {
-//     return <WorkspaceLoadingScreen />;
-//   }
-
-//   if (status !== "authenticated") {
-//     return null;
-//   }
-
-//   return <>{children}</>;
-// }
 
 "use client";
 
@@ -70,7 +26,29 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <WorkspaceLoadingScreen />;
   }
 
-  if (status !== "authenticated") {
+  if (status === "unavailable") {
+    return (
+      <div className="flex min-h-svh items-center justify-center bg-background px-4">
+        <div className="max-w-md text-center">
+          <h2 className="text-xl font-semibold">
+            Unable to connect
+          </h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            We couldn&apos;t verify your session. Please check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => useAuthStore.getState().initializeAuth()}
+            className="mt-6 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated") {
     return null;
   }
 

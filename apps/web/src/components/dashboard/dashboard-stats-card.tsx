@@ -1,3 +1,4 @@
+
 import type { LucideIcon } from "lucide-react";
 
 import {
@@ -24,27 +25,30 @@ export function DashboardStatCard({
   isLoading = false,
 }: DashboardStatCardProps) {
   return (
-    <Card className="min-w-0 shadow-none">
+    <Card
+      aria-busy={isLoading}
+      className="min-w-0 shadow-none"
+    >
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="min-w-0 truncate text-sm font-medium text-muted-foreground">
           {title}
         </CardTitle>
 
         <Icon
-          className="size-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
         />
       </CardHeader>
 
       <CardContent className="space-y-1">
         {isLoading ? (
           <>
-            <Skeleton className="h-8 w-16" />
+            <Skeleton className="h-8 w-20" />
             <Skeleton className="h-4 w-32 max-w-full" />
           </>
         ) : (
           <>
-            <div className="text-2xl font-bold tracking-tight">
+            <div className="text-3xl font-semibold tracking-tight tabular-nums">
               {value.toLocaleString()}
             </div>
 

@@ -1,14 +1,16 @@
+
 import type { ReactNode } from "react";
 
 import { AppHeader } from "@/components/layout/app-header";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { SettingsSidebar } from "@/components/layout/sidebars/settings-sidebar";
+import { SettingsRouteBreadcrumbs } from "@/components/shared/settings-route-breadcrumbs";
+
 import {
   SidebarInset,
   SidebarProvider,
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SettingsRouteBreadcrumbs } from "@/components/shared/settings-route-breadcrumbs";
 
 interface SettingsLayoutProps {
   children: ReactNode;
@@ -26,10 +28,13 @@ export default function SettingsLayout({
           <div className="flex min-h-0 flex-1 overflow-hidden">
             <SettingsSidebar />
 
-            <SidebarInset className="min-h-0 min-w-0 flex-1 overflow-hidden">
+            <SidebarInset className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <SettingsRouteBreadcrumbs />
-              <main className="h-full min-h-0 w-full max-w-7xl overflow-y-auto workspace-scrollbar py-4 sm:px-2 px-3 mx-auto">
-                {children}
+
+              <main className="workspace-scrollbar min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+                  {children}
+                </div>
               </main>
             </SidebarInset>
           </div>

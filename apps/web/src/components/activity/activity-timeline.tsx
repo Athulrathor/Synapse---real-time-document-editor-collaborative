@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -16,8 +17,13 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 
-import { ActivityItem, ActivityType } from "@/types/activity.type";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import type { ActivityItem, ActivityType } from "@/types/activity.type";
+
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
 interface ActivityTimelineProps {
@@ -33,55 +39,91 @@ function getInitials(name: string) {
     .join("");
 }
 
-function formatActivityDate(date: string) {
-  const timestamp = new Date(date).getTime();
+function formatActivityDate(value: string) {
+  const timestamp = new Date(value).getTime();
 
   if (Number.isNaN(timestamp)) return "Unknown date";
 
   const seconds = Math.floor((Date.now() - timestamp) / 1000);
 
-  if (seconds < 0) return new Date(date).toLocaleString();
+  if (seconds < 0) return new Date(value).toLocaleString();
   if (seconds < 60) return "Just now";
   if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
   if (seconds < 604800) return `${Math.floor(seconds / 86400)}d ago`;
 
-  return new Date(date).toLocaleDateString(undefined, {
+  return new Intl.DateTimeFormat("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  });
+  }).format(timestamp);
 }
 
 const activityConfig: Record<
   ActivityType,
   { label: string; icon: typeof Activity }
 > = {
-  DOCUMENT_CREATED: { label: "Created a document", icon: FilePlus2 },
-  DOCUMENT_UPDATED: { label: "Updated a document", icon: FilePenLine },
-  VERSION_RESTORED: { label: "Restored a document version", icon: RotateCcw },
-  DOCUMENT_ARCHIVED: { label: "Archived a document", icon: Archive },
-  DOCUMENT_RESTORED: { label: "Restored a document", icon: RotateCcw },
-  DOCUMENT_DELETED: { label: "Moved a document to trash", icon: Trash2 },
+  DOCUMENT_CREATED: {
+    label: "created a document",
+    icon: FilePlus2,
+  },
+  DOCUMENT_UPDATED: {
+    label: "updated a document",
+    icon: FilePenLine,
+  },
+  VERSION_RESTORED: {
+    label: "restored a document version",
+    icon: RotateCcw,
+  },
+  DOCUMENT_ARCHIVED: {
+    label: "archived a document",
+    icon: Archive,
+  },
+  DOCUMENT_RESTORED: {
+    label: "restored a document",
+    icon: RotateCcw,
+  },
+  DOCUMENT_DELETED: {
+    label: "moved a document to trash",
+    icon: Trash2,
+  },
   DOCUMENT_PERMANENTLY_DELETED: {
-    label: "Permanently deleted a document",
+    label: "permanently deleted a document",
     icon: Trash,
   },
-  DOCUMENT_SHARED: { label: "Shared a document", icon: Share2 },
-  COMMENT_ADDED: { label: "Added a comment", icon: MessageSquare },
-  COMMENT_UPDATED: { label: "Updated a comment", icon: Pencil },
-  COMMENT_DELETED: { label: "Deleted a comment", icon: Trash2 },
+  DOCUMENT_SHARED: {
+    label: "shared a document",
+    icon: Share2,
+  },
+  COMMENT_ADDED: {
+    label: "added a comment",
+    icon: MessageSquare,
+  },
+  COMMENT_UPDATED: {
+    label: "updated a comment",
+    icon: Pencil,
+  },
+  COMMENT_DELETED: {
+    label: "deleted a comment",
+    icon: Trash2,
+  },
 };
 
-export function ActivityTimeline({ activities }: ActivityTimelineProps) {
+export function ActivityTimeline({
+  activities,
+}: ActivityTimelineProps) {
   const router = useRouter();
 
   if (activities.length === 0) return null;
 
   return (
-    <div className="relative">
+    <div className="min-w-0">
       {activities.map((activity, index) => {
-        const config = activityConfig[activity.type];
+        const config = activityConfig[activity.type] ?? {
+          label: "performed an action",
+          icon: Activity,
+        };
+
         const Icon = config.icon;
         const metadata = activity.metadata;
 
@@ -97,28 +139,32 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
         const isClickable = Boolean(activity.documentId);
 
         return (
-          <div key={activity.id} className="group relative flex gap-4">
-            {/* Timeline column */}
-            <div className="flex w-10 shrink-0 flex-col items-center">
-              <Avatar className="relative z-10 h-10 w-10 border bg-background">
+          <div
+            key={activity.id}
+            className="group relative flex min-w-0 gap-3 sm:gap-4"
+          >
+            {/* Timeline */}
+            <div className="flex w-9 shrink-0 flex-col items-center">
+              <Avatar className="relative z-10 size-9 border border-border bg-background">
                 <AvatarImage
                   src={activity.actor.avatar?.path || undefined}
                   alt={activity.actor.name}
                 />
+
                 <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
                   {getInitials(activity.actor.name)}
                 </AvatarFallback>
               </Avatar>
 
               {index !== activities.length - 1 && (
-                <div className="my-2 w-px flex-1 bg-border transition-colors group-hover:bg-primary/40" />
+                <div className="my-2 w-px flex-1 bg-border" />
               )}
             </div>
 
-            {/* Activity content */}
+            {/* Activity details */}
             <div className="min-w-0 flex-1 pb-7">
-              <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-sm font-semibold">
+              <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="max-w-full truncate text-sm font-semibold">
                   {activity.actor.name}
                 </span>
 
@@ -141,48 +187,68 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
                     );
                   }
                 }}
-                className={`w-full rounded-lg border bg-card p-3 text-left transition-all ${
+                aria-label={
                   isClickable
-                    ? "cursor-pointer hover:border-primary/40 hover:bg-muted/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    : "cursor-default opacity-80"
+                    ? `Open document: ${title}`
+                    : `${title} activity`
+                }
+                className={`group/card w-full min-w-0 rounded-lg border border-border bg-card p-3 text-left transition-colors ${
+                  isClickable
+                    ? "cursor-pointer hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    : "cursor-default"
                 }`}
               >
-                <div className="flex items-start gap-3">
-                  <div className="shrink-0 rounded-md bg-muted p-2">
-                    <Icon className="h-4 w-4 text-muted-foreground" />
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted">
+                    <Icon
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground"
+                    />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="truncate text-sm font-medium">{title}</p>
-
-                    <p className="text-xs text-muted-foreground">
-                      in {activity.workspace.name}
+                    <p className="break-words text-sm font-medium leading-5">
+                      {title}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2">
-                      {metadata?.versionNumber != null && (
-                        <Badge variant="secondary">
-                          Version {metadata.versionNumber}
-                        </Badge>
-                      )}
+                    <p className="truncate text-xs text-muted-foreground">
+                      In {activity.workspace.name}
+                    </p>
 
-                      {metadata?.restoredFromVersion != null && (
-                        <Badge variant="outline">
-                          Restored from v{metadata.restoredFromVersion}
-                        </Badge>
-                      )}
+                    {(metadata?.versionNumber != null ||
+                      metadata?.restoredFromVersion != null ||
+                      contributorCount > 1) && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                        {metadata?.versionNumber != null && (
+                          <Badge variant="secondary">
+                            Version {metadata.versionNumber}
+                          </Badge>
+                        )}
 
-                      {contributorCount > 1 && (
-                        <Badge variant="outline" className="gap-1">
-                          <Users className="h-3 w-3" />
-                          {contributorCount} contributors
-                        </Badge>
-                      )}
-                    </div>
+                        {metadata?.restoredFromVersion != null && (
+                          <Badge variant="outline">
+                            Restored from v{metadata.restoredFromVersion}
+                          </Badge>
+                        )}
+
+                        {contributorCount > 1 && (
+                          <Badge variant="outline" className="gap-1">
+                            <Users
+                              aria-hidden="true"
+                              className="size-3"
+                            />
+                            {contributorCount} contributors
+                          </Badge>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {isClickable && (
-                    <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="mt-1 size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-visible/card:opacity-100"
+                    />
                   )}
                 </div>
               </button>

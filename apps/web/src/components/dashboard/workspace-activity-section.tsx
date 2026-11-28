@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import {
   Activity,
@@ -32,10 +33,7 @@ interface WorkspaceActivityProps {
   isLoading?: boolean;
 }
 
-const activityIcons: Record<
-  string,
-  typeof Activity
-> = {
+const activityIcons: Record<string, typeof Activity> = {
   DOCUMENT_CREATED: FilePlus2,
   DOCUMENT_UPDATED: Pencil,
   DOCUMENT_DELETED: FileText,
@@ -54,14 +52,14 @@ export function WorkspaceActivity({
             Workspace Activity
           </CardTitle>
 
-          <CardDescription>
+          <CardDescription className="text-sm">
             Recent activity across your workspace.
           </CardDescription>
         </div>
 
         <Activity
-          className="size-4 shrink-0 text-muted-foreground"
           aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
         />
       </CardHeader>
 
@@ -69,42 +67,44 @@ export function WorkspaceActivity({
         {isLoading ? (
           <div className="space-y-5">
             {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="flex gap-3">
-                <Skeleton className="size-9 shrink-0 rounded-full" />
+              <div key={index} className="flex min-w-0 gap-3">
+                <Skeleton className="size-9 shrink-0 rounded-md" />
 
                 <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/3" />
+                  <Skeleton className="h-4 w-3/4 max-w-full" />
+                  <Skeleton className="h-3 w-1/3 max-w-full" />
                 </div>
               </div>
             ))}
           </div>
         ) : activities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-6 text-center">
-            <div className="mb-3 rounded-full bg-muted p-3">
-              <Activity className="size-5 text-muted-foreground" />
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <div className="mb-3 flex size-11 items-center justify-center rounded-lg bg-muted">
+              <Activity
+                aria-hidden="true"
+                className="size-5 text-muted-foreground"
+              />
             </div>
 
-            <p className="text-sm font-medium">No recent activity</p>
+            <p className="text-sm font-medium">
+              No recent activity
+            </p>
 
             <p className="mt-1 text-sm text-muted-foreground">
-              Workspace events appear&lsquo;s here.
+              Workspace events will appear here.
             </p>
           </div>
         ) : (
           <div className="space-y-5">
             {activities.map((item) => {
-              const Icon =
-                activityIcons[item.action] ?? Activity;
+              const Icon = activityIcons[item.action] ?? Activity;
 
               const content = (
                 <div className="flex min-w-0 gap-3">
-                  <div
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-muted/40"
-                  >
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted/50">
                     <Icon
-                      className="size-4 text-muted-foreground"
                       aria-hidden="true"
+                      className="size-4 text-muted-foreground"
                     />
                   </div>
 
@@ -113,11 +113,14 @@ export function WorkspaceActivity({
                       <span className="font-medium">
                         {item.actorName}
                       </span>{" "}
-                      {formatAction(item.action)}{" "}
+                      {formatAction(item.action)}
                       {item.documentTitle && (
-                        <span className="font-medium">
-                          {item.documentTitle}
-                        </span>
+                        <>
+                          {" "}
+                          <span className="font-medium">
+                            {item.documentTitle}
+                          </span>
+                        </>
                       )}
                     </p>
 
@@ -133,9 +136,11 @@ export function WorkspaceActivity({
                   {item.documentId ? (
                     <Link
                       href={`/documents/${item.documentId}`}
-                      className="block rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="block rounded-md outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     >
-                      {content}
+                      <div className="rounded-md p-1">
+                        {content}
+                      </div>
                     </Link>
                   ) : (
                     content
@@ -152,11 +157,14 @@ export function WorkspaceActivity({
               asChild
               variant="ghost"
               size="sm"
-              className="w-full justify-between"
+              className="h-9 w-full justify-between"
             >
               <Link href="/activity">
                 View activity
-                <ArrowRight className="size-4" />
+                <ArrowRight
+                  aria-hidden="true"
+                  className="size-4"
+                />
               </Link>
             </Button>
           </div>

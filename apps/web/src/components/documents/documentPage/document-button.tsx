@@ -1,8 +1,11 @@
+
 "use client";
 
-import { useState } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { FileText, LoaderCircle, Plus } from "lucide-react";
+
+import { useCreateDocument } from "@/hooks/use-document";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useCreateDocument } from "@/hooks/use-document";
+import { Label } from "@/components/ui/label";
 
 interface NewDocumentButtonProps {
   workspaceId: string;
@@ -25,78 +28,131 @@ export function NewDocumentButton({
   workspaceId,
 }: NewDocumentButtonProps) {
   const router = useRouter();
+  const inputId = useId();
+
   const [open, setOpen] = useState(false);
-  const [titles, setTitles] = useState("");
+  const [title, setTitle] = useState("");
 
   const createDocument = useCreateDocument(workspaceId);
 
-  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+  const normalizedTitle = title.trim();
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (createDocument.isPending) return;
+
+    setOpen(nextOpen);
+
+    if (!nextOpen) {
+      setTitle("");
+      createDocument.reset();
+    }
+  }
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const trimmedTitle = titles.trim();
-    console.log(titles,trimmedTitle)
-    if (!trimmedTitle) return;
+    if (!normalizedTitle || createDocument.isPending) return;
 
     try {
       const document = await createDocument.mutateAsync({
-        title: trimmedTitle,
-        content: undefined
+        title: normalizedTitle,
+        content: undefined,
       });
 
+      setTitle("");
       setOpen(false);
-      setTitles("");
 
       router.push(
         `/workspaces/${workspaceId}/documents/${document.id}`,
       );
     } catch {
-      // Keep the dialog open so the user can retry.
+      // Keep the dialog open and display the mutation error.
     }
-  };
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button className="w-full sm:w-auto">
-          <Plus className="mr-2 size-4" />
+          <Plus className="size-4" />
           New document
         </Button>
       </DialogTrigger>
 
-      <DialogContent>
-        <form onSubmit={handleCreate}>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={handleCreate} className="space-y-5">
           <DialogHeader>
-            <DialogTitle>Create document</DialogTitle>
+            <div className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/10">
+              <FileText className="size-5 text-primary" />
+            </div>
+
+            <DialogTitle>Create a document</DialogTitle>
+
             <DialogDescription>
-              Enter a title for your new workspace document.
+              Give your document a name. You can change it later.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-4">
+          <div className="space-y-2">
+            <Label htmlFor={inputId}>Document title</Label>
+
             <Input
+              id={inputId}
               autoFocus
+              autoComplete="off"
               placeholder="Untitled document"
-              value={titles}
-              onChange={(event) => setTitles(event.target.value)}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
               maxLength={200}
+              disabled={createDocument.isPending}
+              required
             />
+
+            <div className="flex justify-between gap-2">
+              <p className="text-xs text-muted-foreground">
+                Choose a clear, descriptive title.
+              </p>
+
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {title.length}/200
+              </span>
+            </div>
           </div>
 
-          <DialogFooter>
+          {createDocument.isError && (
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+            >
+              {createDocument.error instanceof Error
+                ? createDocument.error.message
+                : "Unable to create document. Please try again."}
+            </div>
+          )}
+
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-2">
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              className="w-full sm:w-auto"
               disabled={createDocument.isPending}
+              onClick={() => handleOpenChange(false)}
             >
               Cancel
             </Button>
 
             <Button
               type="submit"
-              disabled={!titles.trim() || createDocument.isPending}
+              className="w-full sm:w-auto"
+              disabled={!normalizedTitle || createDocument.isPending}
             >
-              {createDocument.isPending ? "Creating..." : "Create"}
+              {createDocument.isPending ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Plus className="size-4" />
+              )}
+
+              {createDocument.isPending ? "Creating..." : "Create document"}
             </Button>
           </DialogFooter>
         </form>

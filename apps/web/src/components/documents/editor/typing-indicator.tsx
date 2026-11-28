@@ -1,6 +1,7 @@
+
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { PencilLine } from "lucide-react";
 import type { CollaboratorPresence } from "@/types/presence.type";
 
@@ -13,6 +14,8 @@ export function TypingIndicator({
   users,
   currentUserId,
 }: TypingIndicatorProps) {
+  const shouldReduceMotion = useReducedMotion();
+
   const typingUsers = users.filter(
     (user) => user.isTyping && user.userId !== currentUserId,
   );
@@ -33,26 +36,41 @@ export function TypingIndicator({
             } others are typing`;
 
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="wait" initial={false}>
       {count > 0 && (
         <motion.div
           key={message}
-          initial={{ opacity: 0, y: 4 }}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 3 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.18 }}
-          className="flex items-center gap-2 text-xs text-muted-foreground"
+          exit={shouldReduceMotion ? undefined : { opacity: 0, y: -3 }}
+          transition={{ duration: 0.16, ease: "easeOut" }}
+          className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
           role="status"
           aria-live="polite"
         >
           <PencilLine className="size-3.5 shrink-0" />
 
-          <span>{message}…</span>
+          <span className="truncate">{message}...</span>
 
-          <span className="flex items-center gap-0.5" aria-hidden="true">
-            <span className="size-1 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-            <span className="size-1 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-            <span className="size-1 animate-bounce rounded-full bg-current" />
+          <span
+            className="flex shrink-0 items-center gap-0.5"
+            aria-hidden="true"
+          >
+            {[0, 1, 2].map((dot) => (
+              <span
+                key={dot}
+                className={
+                  shouldReduceMotion
+                    ? "size-1 rounded-full bg-current"
+                    : "size-1 animate-bounce rounded-full bg-current"
+                }
+                style={
+                  shouldReduceMotion
+                    ? undefined
+                    : { animationDelay: `${dot * 0.12 - 0.24}s` }
+                }
+              />
+            ))}
           </span>
         </motion.div>
       )}

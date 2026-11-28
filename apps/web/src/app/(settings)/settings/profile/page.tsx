@@ -1,7 +1,15 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { User, Mail, CalendarDays, Camera, Trash2, X } from "lucide-react";
+import {
+  User,
+  Mail,
+  CalendarDays,
+  Camera,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import {
   useProfile,
@@ -12,11 +20,17 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Label } from "@/components/ui/label";
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
+
 import { env } from "@/libs/env";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 2 * 1024 * 1024;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -38,7 +52,8 @@ export default function ProfileSettingsPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [avatarMessage, setAvatarMessage] = useState("");
 
-  const isAvatarPending = uploadAvatar.isPending || removeAvatar.isPending;
+  const isAvatarPending =
+    uploadAvatar.isPending || removeAvatar.isPending;
 
   const name =
     profile && nameDraft?.originalName === profile.name
@@ -47,7 +62,7 @@ export default function ProfileSettingsPage() {
 
   const hasChanges = profile ? name.trim() !== profile.name : false;
 
-  // Clean up the local image preview URL when it changes or on unmount.
+  // Revoke local preview URLs when replaced or when the page unmounts.
   useEffect(() => {
     return () => {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -64,8 +79,17 @@ export default function ProfileSettingsPage() {
     return () => clearTimeout(timer);
   }, [avatarMessage]);
 
+  const clearSelectedFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const handleSave = () => {
-    if (!name.trim() || !hasChanges) return;
+    if (!name.trim() || !hasChanges || updateProfile.isPending) return;
 
     updateProfile.mutate({ name: name.trim() });
   };
@@ -74,7 +98,9 @@ export default function ProfileSettingsPage() {
     setNameDraft(null);
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
 
     if (!file) return;
@@ -98,18 +124,13 @@ export default function ProfileSettingsPage() {
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || isAvatarPending) return;
 
     setAvatarMessage("");
 
     try {
       await uploadAvatar.mutateAsync(selectedFile);
-      setSelectedFile(null);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-
+      clearSelectedFile();
       setAvatarMessage("Profile photo updated successfully.");
     } catch {
       setAvatarMessage("Unable to upload your profile photo.");
@@ -117,16 +138,13 @@ export default function ProfileSettingsPage() {
   };
 
   const handleRemoveAvatar = async () => {
+    if (isAvatarPending) return;
+
     setAvatarMessage("");
 
     try {
       await removeAvatar.mutateAsync();
-      setSelectedFile(null);
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
-
+      clearSelectedFile();
       setAvatarMessage("Profile photo removed successfully.");
     } catch {
       setAvatarMessage("Unable to remove your profile photo.");
@@ -135,20 +153,29 @@ export default function ProfileSettingsPage() {
 
   if (isPending) {
     return (
-      <div className="max-w-3xl space-y-6">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+      <div className="w-full max-w-4xl space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+
+        <Skeleton className="h-44 w-full rounded-lg" />
+        <Skeleton className="h-80 w-full rounded-lg" />
       </div>
     );
   }
 
   if (isError || !profile) {
     return (
-      <div className="max-w-3xl rounded-xl border p-6">
-        <p className="text-sm text-muted-foreground">
-          Unable to load your profile. Please try again.
-        </p>
+      <div className="flex min-h-[240px] w-full max-w-4xl items-center justify-center rounded-lg border border-dashed bg-card p-6 text-center">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">
+            Unable to load your profile
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Please try again later.
+          </p>
+        </div>
       </div>
     );
   }
@@ -167,33 +194,43 @@ export default function ProfileSettingsPage() {
       ? `${env.urls.ImagekitUrl}/${profile.avatar.path}`
       : undefined;
 
+  const isAvatarError =
+    avatarMessage.startsWith("Unable") ||
+    avatarMessage.startsWith("Only") ||
+    avatarMessage.startsWith("Image");
+
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="w-full max-w-4xl space-y-6">
+      {/* Page heading */}
+      <header className="space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          Profile
+        </h1>
+        <p className="text-sm leading-6 text-muted-foreground">
           Manage your personal information and profile details.
         </p>
-      </div>
+      </header>
 
-      {/* Avatar */}
-      <section className="rounded-xl border bg-card p-6">
-        <div className="flex items-center gap-5">
-          <Avatar className="size-20">
-            <AvatarImage src={avatarSrc} />
+      {/* Profile photo */}
+      <section className="space-y-5 rounded-lg border bg-card p-4 sm:p-6">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground">
+            Profile photo
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
+            Your profile photo is visible to workspace members.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <Avatar className="size-20 shrink-0">
+            <AvatarImage src={avatarSrc} alt={profile.name} />
             <AvatarFallback className="text-lg font-semibold">
               {initials || <User className="size-7" />}
             </AvatarFallback>
           </Avatar>
 
-          <div className="min-w-0 flex-1 space-y-2">
-            <div>
-              <h2 className="font-medium">Profile photo</h2>
-              <p className="text-sm text-muted-foreground">
-                Your profile photo is visible to workspace members.
-              </p>
-            </div>
-
+          <div className="min-w-0 flex-1 space-y-3">
             <input
               ref={fileInputRef}
               type="file"
@@ -205,6 +242,7 @@ export default function ProfileSettingsPage() {
 
             <div className="flex flex-wrap gap-2">
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => fileInputRef.current?.click()}
@@ -216,6 +254,7 @@ export default function ProfileSettingsPage() {
 
               {profile.avatar && !selectedFile && (
                 <Button
+                  type="button"
                   variant="ghost"
                   size="sm"
                   onClick={handleRemoveAvatar}
@@ -227,11 +266,16 @@ export default function ProfileSettingsPage() {
                 </Button>
               )}
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              JPEG, PNG or WebP. Maximum file size: 2 MB.
+            </p>
           </div>
         </div>
 
+        {/* Selected image */}
         {selectedFile && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+          <div className="flex flex-col gap-3 rounded-md border bg-muted/30 p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">
                 {selectedFile.name}
@@ -241,11 +285,12 @@ export default function ProfileSettingsPage() {
               </p>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex shrink-0 gap-2">
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => setSelectedFile(null)}
+                onClick={clearSelectedFile}
                 disabled={isAvatarPending}
               >
                 <X className="mr-1 size-4" />
@@ -253,6 +298,7 @@ export default function ProfileSettingsPage() {
               </Button>
 
               <Button
+                type="button"
                 size="sm"
                 onClick={handleUpload}
                 disabled={isAvatarPending}
@@ -265,10 +311,10 @@ export default function ProfileSettingsPage() {
 
         {avatarMessage && (
           <p
-            className={`mt-3 text-sm ${
-              avatarMessage.startsWith("Unable") ||
-              avatarMessage.startsWith("Only") ||
-              avatarMessage.startsWith("Image")
+            role="status"
+            aria-live="polite"
+            className={`text-sm ${
+              isAvatarError
                 ? "text-destructive"
                 : "text-muted-foreground"
             }`}
@@ -276,26 +322,24 @@ export default function ProfileSettingsPage() {
             {avatarMessage}
           </p>
         )}
-
-        <p className="mt-3 text-xs text-muted-foreground">
-          JPEG, PNG or WebP. Maximum file size: 2 MB.
-        </p>
       </section>
 
-      {/* Personal Information */}
-      <section className="rounded-xl border bg-card p-6">
-        <div className="mb-6">
-          <h2 className="font-semibold">Personal information</h2>
-          <p className="text-sm text-muted-foreground">
+      {/* Personal information */}
+      <section className="space-y-6 rounded-lg border bg-card p-4 sm:p-6">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold text-foreground">
+            Personal information
+          </h2>
+          <p className="text-sm leading-6 text-muted-foreground">
             Update your personal details.
           </p>
         </div>
 
+        <div className="border-t border-border" />
+
         <div className="space-y-5">
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="name">
-              Full name
-            </label>
+          <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-center sm:gap-6">
+            <Label htmlFor="name">Full name</Label>
             <Input
               id="name"
               value={name}
@@ -306,31 +350,37 @@ export default function ProfileSettingsPage() {
                 })
               }
               maxLength={50}
+              className="h-10 w-full text-base sm:max-w-lg sm:text-sm"
             />
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="email">
+          <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-start sm:gap-6">
+            <Label htmlFor="email" className="sm:pt-2.5">
               Email address
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="email"
-                value={profile.email}
-                readOnly
-                className="pl-9"
-              />
+            </Label>
+
+            <div className="w-full space-y-2 sm:max-w-lg">
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="email"
+                  value={profile.email}
+                  readOnly
+                  className="h-10 pl-9 text-base sm:text-sm"
+                />
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Your email address cannot be changed here.
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Your email address cannot be changed here.
-            </p>
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Account created</label>
+          <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-center sm:gap-6">
+            <Label>Account created</Label>
+
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarDays className="size-4" />
+              <CalendarDays className="size-4 shrink-0" />
               {new Date(profile.createdAt).toLocaleDateString(undefined, {
                 day: "numeric",
                 month: "long",
@@ -340,18 +390,26 @@ export default function ProfileSettingsPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-3 border-t pt-5">
+        <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:justify-end">
           <Button
+            type="button"
             variant="outline"
             onClick={handleCancel}
             disabled={!hasChanges || updateProfile.isPending}
+            className="w-full sm:w-auto"
           >
             Cancel
           </Button>
 
           <Button
+            type="button"
             onClick={handleSave}
-            disabled={!hasChanges || !name.trim() || updateProfile.isPending}
+            disabled={
+              !hasChanges ||
+              !name.trim() ||
+              updateProfile.isPending
+            }
+            className="w-full sm:w-auto"
           >
             {updateProfile.isPending ? "Saving..." : "Save changes"}
           </Button>

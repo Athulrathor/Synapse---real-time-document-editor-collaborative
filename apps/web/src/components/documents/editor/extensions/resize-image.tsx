@@ -1,9 +1,12 @@
+
 import Image from "@tiptap/extension-image";
 import { ReactNodeViewRenderer } from "@tiptap/react";
+
 import { ResizableImageView } from "./resizable-image-view";
 
 export const ResizableImage = Image.extend({
   name: "image",
+
   draggable: true,
 
   addAttributes() {
@@ -12,22 +15,55 @@ export const ResizableImage = Image.extend({
 
       width: {
         default: null,
+
         parseHTML: (element) => {
-          const width = element.getAttribute("width");
-          return width ? Number(width) : null;
+          const rawWidth = element.getAttribute("width");
+
+          if (!rawWidth) return null;
+
+          const width = Number(rawWidth);
+
+          return Number.isFinite(width) && width > 0
+            ? Math.round(width)
+            : null;
         },
+
         renderHTML: (attributes) => {
-          if (!attributes.width) return {};
-          return { width: attributes.width };
+          const width = attributes.width;
+
+          if (
+            typeof width !== "number" ||
+            !Number.isFinite(width) ||
+            width <= 0
+          ) {
+            return {};
+          }
+
+          return {
+            width: Math.round(width),
+          };
         },
       },
 
       alignment: {
         default: "center",
-        parseHTML: (element) =>
-          element.getAttribute("data-alignment") || "center",
+
+        parseHTML: (element) => {
+          const alignment = element.getAttribute("data-alignment");
+
+          return alignment === "left" ||
+            alignment === "right" ||
+            alignment === "center"
+            ? alignment
+            : "center";
+        },
+
         renderHTML: (attributes) => ({
-          "data-alignment": attributes.alignment,
+          "data-alignment":
+            attributes.alignment === "left" ||
+            attributes.alignment === "right"
+              ? attributes.alignment
+              : "center",
         }),
       },
     };

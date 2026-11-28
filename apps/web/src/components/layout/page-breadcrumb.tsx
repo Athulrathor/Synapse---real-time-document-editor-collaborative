@@ -1,6 +1,8 @@
+
 "use client";
 
 import Link from "next/link";
+
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -20,36 +22,36 @@ interface PageBreadcrumbProps {
 }
 
 export function PageBreadcrumb({ items }: PageBreadcrumbProps) {
+  if (items.length === 0) return null;
+
   return (
     <Breadcrumb>
-      <BreadcrumbList className="flex-nowrap overflow-hidden text-xs sm:text-sm">
+      <BreadcrumbList className="flex-nowrap gap-2 overflow-hidden text-xs sm:text-sm">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
 
           return (
-            <div
+            <BreadcrumbItem
               key={`${item.label}-${index}`}
-              className="flex min-w-0 items-center gap-2"
+              className="flex min-w-0 shrink items-center gap-2"
             >
-              {index > 0 && <BreadcrumbSeparator />}
+              {index > 0 && <BreadcrumbSeparator className="shrink-0" />}
 
-              <BreadcrumbItem className="min-w-0">
-                {isLast || !item.href ? (
-                  <BreadcrumbPage className="block max-w-[140px] truncate sm:max-w-[220px]">
+              {isLast || !item.href ? (
+                <BreadcrumbPage className="block max-w-[140px] truncate font-medium text-foreground sm:max-w-[220px]">
+                  {item.label}
+                </BreadcrumbPage>
+              ) : (
+                <BreadcrumbLink asChild>
+                  <Link
+                    href={item.href}
+                    className="block max-w-[100px] truncate text-muted-foreground transition-colors hover:text-foreground sm:max-w-[180px]"
+                  >
                     {item.label}
-                  </BreadcrumbPage>
-                ) : (
-                  <BreadcrumbLink asChild>
-                    <Link
-                      href={item.href}
-                      className="block max-w-[100px] truncate sm:max-w-[180px]"
-                    >
-                      {item.label}
-                    </Link>
-                  </BreadcrumbLink>
-                )}
-              </BreadcrumbItem>
-            </div>
+                  </Link>
+                </BreadcrumbLink>
+              )}
+            </BreadcrumbItem>
           );
         })}
       </BreadcrumbList>

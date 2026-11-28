@@ -1,19 +1,30 @@
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Editor } from "@tiptap/react";
+import {
+  AlertCircle,
+  Check,
+  Clock,
+  CloudOff,
+  LoaderCircle,
+} from "lucide-react";
 
 import { useAuthStore } from "@/stores/auth-store-ui";
 import { useYjsDocument } from "@/hooks/use-yjs-document";
 import { useDocumentPresence } from "@/hooks/use-document-presence";
 import { useYjsCollaboration } from "@/hooks/use-yjs-collaboration";
 
-import type { Editor } from "@tiptap/react";
 import { DocumentEditor } from "@/components/documents/editor/document-editor";
 import { DocumentToolbar } from "@/components/documents/editor/editor-toolbar";
 import { CollaboratorAvatars } from "@/components/documents/editor/collaborator-avatars";
 import { TypingIndicator } from "@/components/documents/editor/typing-indicator";
-import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, Check, Clock, CloudUpload } from "lucide-react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+
 import { ConnectionNotice } from "./connection-notice";
 import { cn } from "cn";
 
@@ -21,34 +32,17 @@ interface EditorWorkspaceProps {
   documentId: string;
   title: string;
   content: Record<string, unknown> | null;
-  // workspaceId: string;
-  // workspaceName: string;
-  // isFavorite: boolean;
-  // onToggleFavorite: () => void;
-  // onMoveToTrash: () => void;
 }
 
 interface SaveStatusProps {
   status: "saving" | "saved" | "error" | "idle";
   hasUnsavedChanges: boolean;
 }
-
-interface SaveStatusProps {
-  status: "saving" | "saved" | "error" | "idle";
-  hasUnsavedChanges: boolean;
-}
-
-type ConnectionNotice =
-  | "connecting"
-  | "synchronizing"
-  | "connected"
-  | "timeout"
-  | "error";
 
 const connectionLabels = {
-  connecting: "Connecting...",
+  connecting: "Connecting",
   connected: "Live",
-  reconnecting: "Reconnecting...",
+  reconnecting: "Reconnecting",
   disconnected: "Offline",
 };
 
@@ -57,56 +51,111 @@ function SaveStatus({ status, hasUnsavedChanges }: SaveStatusProps) {
     ? {
         label: "Unsaved changes",
         icon: Clock,
-        className:
-          "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-        iconClassName: "",
+        className: "text-amber-600 dark:text-amber-400",
       }
     : {
         saving: {
-          label: "Saving...",
-          icon: CloudUpload,
-          className: "border-primary/20 bg-primary/10 text-primary",
-          iconClassName: "animate-pulse",
+          label: "Saving changes",
+          icon: LoaderCircle,
+          className: "text-muted-foreground",
         },
         saved: {
-          label: "Saved",
+          label: "All changes saved",
           icon: Check,
-          className:
-            "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-          iconClassName: "",
+          className: "text-emerald-600 dark:text-emerald-400",
         },
         error: {
           label: "Save failed",
-          icon: AlertCircle,
-          className: "border-destructive/20 bg-destructive/10 text-destructive",
-          iconClassName: "",
+          icon: CloudOff,
+          className: "text-destructive",
         },
         idle: {
           label: "Ready",
           icon: Check,
-          className: " bg-primary border-accent text-accent",
-          iconClassName: "",
+          className: "text-muted-foreground",
         },
       }[status];
 
   const Icon = config.icon;
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={config.label}
-        initial={{ opacity: 0, y: 4, scale: 0.96 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -4, scale: 0.96 }}
-        transition={{ duration: 0.18 }}
-        role="status"
-        aria-live="polite"
-        className={`inline-flex select-none items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${config.className}`}
-      >
-        <Icon className={`size-3.5 ${config.iconClassName}`} />
-        <span>{config.label}</span>
-      </motion.div>
-    </AnimatePresence>
+    <span
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1.5 text-xs font-medium",
+        config.className,
+      )}
+    >
+      <Icon
+        className={cn(
+          "size-3.5 shrink-0",
+          status === "saving" && !hasUnsavedChanges && "animate-spin",
+        )}
+      />
+      <span className="whitespace-nowrap">{config.label}</span>
+    </span>
+  );
+}
+
+function ConnectionStatusIndicator({
+  status,
+}: {
+  status: keyof typeof connectionLabels;
+}) {
+  const isConnected = status === "connected";
+  const isConnecting =
+    status === "connecting" || status === "reconnecting";
+
+  return (
+    <span
+      className={cn(
+        "inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-xs font-medium",
+        isConnected &&
+          "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400",
+        isConnecting &&
+          "border-amber-500/20 bg-amber-500/5 text-amber-700 dark:text-amber-400",
+        status === "disconnected" &&
+          "border-border bg-muted text-muted-foreground",
+      )}
+    >
+      <span
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          isConnected && "bg-emerald-500",
+          isConnecting && "animate-pulse bg-amber-500",
+          status === "disconnected" && "bg-muted-foreground",
+        )}
+      />
+      {connectionLabels[status]}
+    </span>
+  );
+}
+
+function EditorWorkspaceSkeleton() {
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-6"
+      aria-label="Loading editor"
+      aria-busy="true"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-6 w-48" />
+        <Skeleton className="h-7 w-24 rounded-md" />
+      </div>
+
+      <Skeleton className="h-10 w-full rounded-md" />
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:p-8">
+        <Skeleton className="h-5 w-2/5" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="mt-4 h-4 w-full" />
+        <Skeleton className="h-4 w-10/12" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    </div>
   );
 }
 
@@ -114,23 +163,14 @@ export function EditorWorkspace({
   documentId,
   title,
   content,
-  // workspaceId,
-  // workspaceName,
-  // isFavorite,
-  // onToggleFavorite,
-  // onMoveToTrash,
 }: EditorWorkspaceProps) {
   const [editor, setEditor] = useState<Editor | null>(null);
 
-  const [notice, setNotice] = useState<ConnectionNotice>("connecting");
-  const [retryCount, setRetryCount] = useState(0);
-
   const accessToken = useAuthStore((state) => state.accessToken);
   const authStatus = useAuthStore((state) => state.status);
+  const currentUserId = useAuthStore((state) => state.user?.id ?? "");
 
   const enabled = authStatus === "authenticated" && Boolean(accessToken);
-
-  const currentUserId = useAuthStore((state) => state.user?.id ?? "");
 
   const {
     ydoc,
@@ -193,13 +233,10 @@ export function EditorWorkspace({
 
     const handleSelectionUpdate = () => {
       const { from, to } = editor.state.selection;
-
       setCursorRef.current(from, to);
     };
 
     editor.on("selectionUpdate", handleSelectionUpdate);
-
-    // Publish the initial cursor position.
     handleSelectionUpdate();
 
     return () => {
@@ -261,158 +298,118 @@ export function EditorWorkspace({
     };
   }, [editor, isConnected, isSynced, setStatus, setTyping]);
 
-  useEffect(() => {
-    let noticeTimeout: ReturnType<typeof setTimeout>;
-    let timeout: ReturnType<typeof setTimeout>;
-
-    if (isConnected && isSynced) {
-      noticeTimeout = setTimeout(() => setNotice("connected"), 0);
-
-      timeout = setTimeout(() => {
-        setNotice((current) =>
-          current === "connected" ? "connecting" : current,
-        );
-      }, 2000);
-
-      return () => {
-        clearTimeout(noticeTimeout);
-        clearTimeout(timeout);
-      };
-    }
-
-    const nextNotice = isConnected ? "synchronizing" : "connecting";
-    noticeTimeout = setTimeout(() => setNotice(nextNotice), 0);
-
-    timeout = setTimeout(() => {
-      setNotice((current) => {
-        if (current === "connecting" || current === "synchronizing") {
-          return "timeout";
-        }
-        return current;
-      });
-    }, 15000);
-
-    return () => {
-      clearTimeout(noticeTimeout);
-      clearTimeout(timeout);
-    };
-  }, [isConnected, isSynced, retryCount]);
-
   if (authStatus === "loading") {
-    return <div className="flex-1 animate-pulse bg-muted" />;
+    return <EditorWorkspaceSkeleton />;
   }
 
   if (authStatus !== "authenticated" || !accessToken) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        Authentication required.
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        <Alert className="max-w-md rounded-lg">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Authentication required</AlertTitle>
+          <AlertDescription>
+            Please sign in again to access this document.
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
 
   if (localDocumentError) {
     return (
-      <div className="flex flex-1 items-center justify-center text-sm text-destructive">
-        Unable to initialize local document storage: {localDocumentError}
+      <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+        <Alert variant="destructive" className="max-w-lg rounded-lg">
+          <AlertCircle className="size-4" />
+          <AlertTitle>Unable to initialize document</AlertTitle>
+          <AlertDescription className="break-words">
+            {localDocumentError}
+          </AlertDescription>
+        </Alert>
       </div>
     );
   }
 
   if (!isLocalDocumentLoaded) {
-    return <div className="flex-1 animate-pulse bg-muted" />;
+    return <EditorWorkspaceSkeleton />;
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-12 items-center justify-between gap-3 border-b px-4 py-2">
-        <div className="flex min-w-0 items-center gap-3">
-          <h3 className="mr-2">{title}</h3>
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      {/* Editor header */}
+      <header className="flex shrink-0 flex-col gap-3 border-b border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 items-center gap-3">
+            <h2 className="min-w-0 truncate text-sm font-semibold text-foreground sm:text-base">
+              {title}
+            </h2>
 
-          <CollaboratorAvatars users={presence?.users ?? []} />
+            <div className="hidden shrink-0 sm:block">
+              <CollaboratorAvatars users={presence?.users ?? []} />
+            </div>
+          </div>
 
-          <TypingIndicator
-            users={presence?.users ?? []}
-            currentUserId={currentUserId}
-          />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <SaveStatus
+              status={saveStatus}
+              hasUnsavedChanges={hasUnsavedChanges}
+            />
+
+            <ConnectionStatusIndicator status={connectionStatus} />
+
+            <div className="sm:hidden">
+              <CollaboratorAvatars users={presence?.users ?? []} />
+            </div>
+
+            <TypingIndicator
+              users={presence?.users ?? []}
+              currentUserId={currentUserId}
+            />
+          </div>
         </div>
+      </header>
 
-        <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-          <SaveStatus
-            status={saveStatus}
-            hasUnsavedChanges={hasUnsavedChanges}
-          />
-
-          <span>
-            {/* {isConnected ? (
-              <span className="inline-flex select-none items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 transition-colors dark:text-emerald-400">
-                <span className="relative flex size-2">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-                </span>
-                Live
-              </span>
-            ) : (
-              <span className="inline-flex select-none items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors">
-                <span className="relative inline-flex size-2 rounded-full bg-muted-foreground/50" />
-                Offline
-              </span>
-            )} */}
-            <span
-              className={`flex items-center gap-2 text-xs px-2.5 py-1 rounded-4xl border ${connectionStatus === "connected" && "border-emerald-300 bg-emerald-500/10"}
-            ${connectionStatus === "connecting" && "border-amber-300 bg-amber-500/10"}
-            ${connectionStatus === "reconnecting" && "border-amber-300 bg-amber-500/10"}
-            ${connectionStatus === "disconnected" && "border-muted-foreground bg-muted-foreground/10"}
-             `}
-            >
-              <span
-                className={cn(
-                  "size-2 rounded-full",
-                  connectionStatus === "connected" && "bg-emerald-500",
-                  connectionStatus === "connecting" &&
-                    "animate-pulse bg-amber-500",
-                  connectionStatus === "reconnecting" &&
-                    "animate-pulse bg-amber-500",
-                  connectionStatus === "disconnected" && "bg-muted-foreground",
-                )}
-              />
-              {connectionLabels[connectionStatus]}
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <div className="shrink-0">
+      {/* Formatting toolbar */}
+      <div className="z-10 shrink-0 border-b border-border bg-background">
         <DocumentToolbar editor={editor} />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 py-0.5 bg-secondary mt-1 rounded-md">
-        <DocumentEditor
-          content={content}
-          onChange={() => {
-            // Collaborative changes are managed by Yjs.
-          }}
-          onEditorReady={setEditor}
-          ydoc={ydoc}
-          collaborative
-          remoteCursors={cursorUpdates}
-        />
-      </div>
+      {/* Document canvas */}
+      <main className="min-h-0 flex-1 overflow-y-auto bg-muted/40 p-3 sm:p-5">
+        <div className="mx-auto min-h-full w-full max-w-5xl rounded-lg border border-border bg-card shadow-sm">
+          <DocumentEditor
+            content={content}
+            onChange={() => {
+              // Collaborative changes are managed by Yjs.
+            }}
+            onEditorReady={setEditor}
+            ydoc={ydoc}
+            collaborative
+            remoteCursors={cursorUpdates}
+          />
+        </div>
+      </main>
 
+      {/* Connection and collaboration errors */}
       {presenceError && (
-        // <p className="px-4 py-2 text-xs text-destructive">
-        //   Presence: {presenceError}
-        // </p>
-        <ConnectionNotice
-          message={presenceError}
-          isRetrying={isJoining}
-          onRetry={retryJoin}
-        />
+        <div className="shrink-0 border-t border-border">
+          <ConnectionNotice
+            message={presenceError}
+            isRetrying={isJoining}
+            onRetry={retryJoin}
+          />
+        </div>
       )}
 
       {collaborationError && (
-        <p className="px-4 py-2 text-xs text-destructive">
-          Collaboration: {collaborationError}
-        </p>
+        <div className="shrink-0 border-t border-border bg-destructive/5 px-4 py-2">
+          <p className="flex items-center gap-2 text-xs text-destructive">
+            <AlertCircle className="size-3.5 shrink-0" />
+            <span className="break-words">
+              Collaboration: {collaborationError}
+            </span>
+          </p>
+        </div>
       )}
     </div>
   );

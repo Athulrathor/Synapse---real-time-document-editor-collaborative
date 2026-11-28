@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -7,7 +8,7 @@ import {
   Clock3,
   FileText,
   FolderKanban,
-  Plus,
+  Search,
   Users,
 } from "lucide-react";
 
@@ -32,8 +33,10 @@ export function DashboardClient() {
         .filter((document) => document.status === "ACTIVE")
         .sort(
           (a, b) =>
-            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-        ),
+            new Date(b.updatedAt).getTime() -
+            new Date(a.updatedAt).getTime(),
+        )
+        .slice(0, 5),
     [documents],
   );
 
@@ -52,81 +55,87 @@ export function DashboardClient() {
     0,
   );
 
-  const isLoading = workspacesLoading || documentsLoading;
-
   const stats = [
     {
       label: "Total Documents",
       value: totalDocuments,
-      icon: FileText,
       description: "Across all workspaces",
+      icon: FileText,
     },
     {
       label: "Workspaces",
       value: workspaces.length,
-      icon: FolderKanban,
       description: "Your accessible workspaces",
+      icon: FolderKanban,
     },
     {
       label: "Team Members",
       value: totalMembers,
-      icon: Users,
       description: "Combined workspace memberships",
+      icon: Users,
     },
     {
       label: "Recent Documents",
       value: recentDocuments.length,
-      icon: Clock3,
       description: "Latest active documents",
+      icon: Clock3,
     },
   ];
 
-  return (
-    <div className="mx-auto w-full space-y-8">
-      {/* Welcome */}
-      <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">Dashboard</h1>
+  const isInitialLoading = workspacesLoading;
 
-          <p className="mt-2 text-sm text-muted-foreground">
-            Manage your documents and collaborate with your team.
+  return (
+    <div className="mx-auto w-full max-w-[1600px] space-y-8">
+      {/* Page heading */}
+      <section className="flex flex-col gap-2">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Dashboard
+          </h1>
+
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Manage your documents, organize workspaces, and collaborate with
+            your team.
           </p>
         </div>
-
-        {/* <Link
-          href="/workspaces"
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-        >
-          <Plus className="size-4" />
-          Create Workspace
-        </Link> */}
       </section>
 
       {/* Statistics */}
-      <section className="grid grid-cols-4 gap-2 sm:gap-4">
-        {stats.map((stat) => {
+      <section
+        aria-label="Workspace statistics"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+      >
+        {stats.map((stat, index) => {
           const Icon = stat.icon;
+          const loading =
+            index === 3 ? documentsLoading : workspacesLoading;
 
           return (
             <div
               key={stat.label}
-              className="min-w-0 rounded-xl border bg-card p-2.5 shadow-sm sm:p-4 lg:p-5"
+              className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5"
             >
-              <div className="flex min-w-0 items-center justify-between gap-1">
-                <p className="min-w-0 truncate text-[10px] font-medium text-muted-foreground sm:text-xs lg:text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">
                   {stat.label}
                 </p>
 
-                <div className="shrink-0 rounded-md bg-primary/10 p-1.5 text-primary sm:p-2">
-                  <Icon className="size-3.5 sm:size-4 lg:size-5" />
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                  <Icon className="size-4" />
                 </div>
               </div>
 
-              <p className="mt-3 truncate text-xl font-bold tabular-nums sm:mt-4 sm:text-2xl lg:text-3xl">
-                {isLoading ? "—" : stat.value}
-              </p>
+              <div className="mt-4">
+                {loading ? (
+                  <div className="skeleton h-9 w-16 rounded-md" />
+                ) : (
+                  <p className="text-2xl font-bold leading-none tracking-tight tabular-nums text-foreground sm:text-3xl">
+                    {stat.value.toLocaleString()}
+                  </p>
+                )}
+              </div>
 
-              <p className="mt-1 line-clamp-1 text-[9px] text-muted-foreground sm:text-[10px] lg:text-xs">
+              <p className="mt-2 truncate text-xs text-muted-foreground">
                 {stat.description}
               </p>
             </div>
@@ -134,46 +143,60 @@ export function DashboardClient() {
         })}
       </section>
 
-      {/* Recent Documents */}
-      <section className="rounded-xl border bg-card shadow-sm">
-        <div className="flex items-center justify-between border-b p-5">
-          <div>
-            <h2 className="font-semibold">Recent Documents</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+      {/* Recent documents */}
+      <section className="overflow-hidden rounded-lg border border-border bg-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-foreground">
+              Recent Documents
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
               Continue working on your latest documents.
             </p>
           </div>
 
           <Link
-            href={`/workspaces/${documents[0]?.workspaceId}/documents`}
-            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            href="/search"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md text-sm font-medium text-primary outline-none transition-colors hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
-            View all <ArrowRight className="size-4" />
+            Find documents
+            <ArrowRight className="size-4" />
           </Link>
         </div>
 
-        <div className="divide-y">
-          {isLoading ? (
-            <div className="p-8 text-center text-sm text-muted-foreground">
-              Loading documents...
+        <div className="divide-y divide-border">
+          {documentsLoading ? (
+            <div className="space-y-4 p-5">
+              {[1, 2, 3].map((item) => (
+                <div key={item} className="flex items-center gap-3">
+                  <div className="skeleton size-10 shrink-0 rounded-lg" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="skeleton h-4 w-2/5 rounded" />
+                    <div className="skeleton h-3 w-1/4 rounded" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : recentDocuments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
-              <div className="rounded-xl bg-primary/10 p-4 text-primary">
-                <FileText className="size-7" />
+            <div className="flex flex-col items-center px-5 py-12 text-center">
+              <div className="flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+                <FileText className="size-5" />
               </div>
 
-              <h3 className="mt-4 font-semibold">No documents yet</h3>
+              <h3 className="mt-4 text-sm font-semibold text-foreground">
+                No documents yet
+              </h3>
 
-              <p className="mt-1 text-sm text-muted-foreground">
-                Create your first document to get started.
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                Your recently updated active documents will appear here.
               </p>
 
               <Link
                 href="/workspaces"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline"
+                className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-primary/80"
               >
-                Explore workspaces <ArrowRight className="size-4" />
+                Explore workspaces
+                <ArrowRight className="size-4" />
               </Link>
             </div>
           ) : (
@@ -186,15 +209,15 @@ export function DashboardClient() {
                 <Link
                   key={document.id}
                   href={`/workspaces/${document.workspaceId}/documents/${document.id}`}
-                  className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/40 sm:px-5"
+                  className="group flex min-w-0 items-center gap-3 px-4 py-3.5 outline-none transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5"
                 >
-                  <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors group-hover:text-primary">
                     <FileText className="size-5" />
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">
-                      {document.title}
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {document.title || "Untitled document"}
                     </p>
 
                     <p className="mt-1 truncate text-xs text-muted-foreground">
@@ -202,11 +225,18 @@ export function DashboardClient() {
                     </p>
                   </div>
 
-                  <span className="hidden text-xs text-muted-foreground sm:block">
-                    {new Date(document.updatedAt).toLocaleDateString()}
+                  <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">
+                    {new Date(document.updatedAt).toLocaleDateString(
+                      undefined,
+                      {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      },
+                    )}
                   </span>
 
-                  <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+                  <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
                 </Link>
               );
             })
@@ -216,57 +246,104 @@ export function DashboardClient() {
 
       {/* Workspaces */}
       <section>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold">Your Workspaces</h2>
+            <h2 className="text-base font-semibold text-foreground">
+              Your Workspaces
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Your collaborative spaces.
             </p>
           </div>
 
           <Link
-            href="/workspace"
-            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            href="/workspaces"
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary/80"
           >
-            View all <ArrowRight className="size-4" />
+            View all
+            <ArrowRight className="size-4" />
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {dashboardWorkspaces.map((workspace) => (
+        {workspacesLoading ? (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="rounded-lg border border-border bg-card p-5"
+              >
+                <div className="skeleton size-10 rounded-lg" />
+                <div className="mt-5 skeleton h-5 w-2/3 rounded" />
+                <div className="mt-3 skeleton h-4 w-full rounded" />
+                <div className="mt-2 skeleton h-4 w-1/2 rounded" />
+                <div className="mt-5 border-t border-border pt-4">
+                  <div className="skeleton h-4 w-3/4 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : dashboardWorkspaces.length === 0 ? (
+          <div className="flex flex-col items-center rounded-lg border border-dashed border-border bg-card px-5 py-12 text-center">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <FolderKanban className="size-5" />
+            </div>
+
+            <h3 className="mt-4 text-sm font-semibold text-foreground">
+              No workspaces available
+            </h3>
+
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+              Create or join a workspace to start organizing documents and
+              collaborating with your team.
+            </p>
+
             <Link
-              key={workspace.id}
-              href={`/workspaces/${workspace.id}/documents`}
-              className="group rounded-xl border bg-card p-5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+              href="/workspaces"
+              className="mt-4 inline-flex h-9 items-center gap-2 rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              <div className="flex items-start justify-between">
-                <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
-                  <FolderKanban className="size-5" />
+              <FolderKanban className="size-4" />
+              Explore workspaces
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {dashboardWorkspaces.map((workspace) => (
+              <Link
+                key={workspace.id}
+                href={`/workspaces/${workspace.id}/documents`}
+                className="group min-w-0 rounded-lg border border-border bg-card p-5 outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:text-primary">
+                    <FolderKanban className="size-5" />
+                  </div>
+
+                  <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
                 </div>
 
-                <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
-              </div>
+                <h3 className="mt-4 truncate text-sm font-semibold text-foreground">
+                  {workspace.name}
+                </h3>
 
-              <h3 className="mt-4 truncate font-semibold">{workspace.name}</h3>
+                <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground">
+                  {workspace.description || "No description available"}
+                </p>
 
-              <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted-foreground">
-                {workspace.description || "No description available"}
-              </p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <FileText className="size-3.5" />
+                    {workspace._count.documents} documents
+                  </span>
 
-              <div className="mt-4 flex items-center gap-4 border-t pt-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <FileText className="size-3.5" />
-                  {workspace._count.documents} documents
-                </span>
-
-                <span className="flex items-center gap-1.5">
-                  <Users className="size-3.5" />
-                  {workspace._count.members} members
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="size-3.5" />
+                    {workspace._count.members} members
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

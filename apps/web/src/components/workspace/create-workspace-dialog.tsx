@@ -1,10 +1,21 @@
+
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { LoaderCircle, X } from "lucide-react";
 
 import { workspaceService } from "@/apis/workspace-api";
 import { useWorkspaceUIStore } from "@/stores/workspace-ui.store";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 const MIN = 2;
 const MAX = 40;
@@ -13,7 +24,9 @@ interface CreateWorkspaceDialogProps {
   close: () => void;
 }
 
-export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
+export function CreateWorkspaceDialog({
+  close,
+}: CreateWorkspaceDialogProps) {
   const workspaces = useWorkspaceUIStore((state) => state.workspaces);
   const setWorkspaces = useWorkspaceUIStore((state) => state.setWorkspaces);
   const setActiveWorkspace = useWorkspaceUIStore(
@@ -31,11 +44,12 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
 
-  const nameId = useId();
-  const errorId = useId();
-  const submitErrorId = useId();
+  const id = useId();
+  const nameId = `${id}-name`;
+  const descriptionId = `${id}-description`;
+  const errorId = `${id}-error`;
+  const submitErrorId = `${id}-submit-error`;
 
-  // Open dialog when mounted.
   useEffect(() => {
     const dialog = dialogRef.current;
 
@@ -45,21 +59,21 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
     inputRef.current?.focus();
   }, []);
 
-  const trimmed = name.trim();
+  const trimmedName = name.trim();
 
-  const error =
-    trimmed.length < MIN
+  const nameError =
+    trimmedName.length < MIN
       ? `Name must be at least ${MIN} characters.`
-      : trimmed.length > MAX
+      : trimmedName.length > MAX
         ? `Name must be ${MAX} characters or fewer.`
         : workspaces.some(
               (workspace) =>
-                workspace.name.toLowerCase() === trimmed.toLowerCase(),
+                workspace.name.toLowerCase() === trimmedName.toLowerCase(),
             )
           ? "A workspace with this name already exists."
           : null;
 
-  const showError = touched && Boolean(error);
+  const showNameError = touched && Boolean(nameError);
 
   function resetForm() {
     setName("");
@@ -74,8 +88,8 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
     close();
   }
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
     if (submittingRef.current) return;
 
@@ -83,7 +97,7 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
     setSubmitError(null);
     setError(null);
 
-    if (error) {
+    if (nameError) {
       inputRef.current?.focus();
       return;
     }
@@ -93,7 +107,7 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
 
     try {
       const createdWorkspace = await workspaceService.create({
-        name: trimmed,
+        name: trimmedName,
         description: description.trim() || undefined,
       });
 
@@ -105,12 +119,11 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
       ]);
 
       setActiveWorkspace(createdWorkspace.id);
-
       dialogRef.current?.close();
-    } catch (err) {
+    } catch (error) {
       const message =
-        err instanceof Error
-          ? err.message
+        error instanceof Error
+          ? error.message
           : "Unable to create workspace. Please try again.";
 
       setSubmitError(message);
@@ -125,129 +138,161 @@ export function CreateWorkspaceDialog({ close }: CreateWorkspaceDialogProps) {
     <dialog
       ref={dialogRef}
       onClose={handleClosed}
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !submittingRef.current) {
+      onClick={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          !submittingRef.current
+        ) {
           dialogRef.current?.close();
         }
       }}
-      aria-labelledby={`${nameId}-title`}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-border bg-popover p-0 text-popover-foreground shadow-xl backdrop:bg-black/50 backdrop:backdrop-blur-sm open:animate-in open:fade-in-0 open:zoom-in-95"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-description-text`}
+      className="m-auto max-h-[min(90dvh,42rem)] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-border bg-card p-0 text-card-foreground shadow-xl backdrop:bg-black/40 backdrop:backdrop-blur-[2px] open:animate-in open:fade-in-0 open:zoom-in-95"
     >
       <form onSubmit={handleSubmit} noValidate>
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div>
-            <h2 id={`${nameId}-title`} className="text-base font-semibold">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+          <div className="min-w-0 space-y-1">
+            <h2
+              id={`${id}-title`}
+              className="text-base font-semibold text-foreground"
+            >
               Create workspace
             </h2>
 
-            <p className="mt-1 text-xs text-muted-foreground">
-              Workspaces keep documents and teammates organised.
+            <p
+              id={`${id}-description-text`}
+              className="text-sm leading-5 text-muted-foreground"
+            >
+              Keep your documents and teammates organized in one place.
             </p>
           </div>
 
-          <button
+          <Button
             type="button"
-            aria-label="Close"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Close dialog"
             disabled={isSubmitting}
             onClick={() => dialogRef.current?.close()}
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="shrink-0"
           >
-            <X className="size-4" aria-hidden="true" />
-          </button>
+            <X className="size-4" />
+          </Button>
         </div>
 
-        <div className="space-y-5 px-5 py-5">
-          <div>
+        {/* Form fields */}
+        <div className="space-y-5 px-5 py-5 sm:px-6">
+          <div className="space-y-2">
             <label
               htmlFor={nameId}
-              className="mb-1.5 block text-sm font-medium"
+              className="text-sm font-medium text-foreground"
             >
               Workspace name
+              <span className="ml-1 text-destructive">*</span>
             </label>
 
-            <input
+            <Input
               ref={inputRef}
               id={nameId}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(event) => setName(event.target.value)}
               onBlur={() => setTouched(true)}
               maxLength={MAX + 10}
               autoComplete="off"
               placeholder="e.g. Marketing"
-              aria-invalid={showError || Boolean(submitError)}
+              aria-invalid={showNameError || Boolean(submitError)}
               aria-describedby={
-                [showError ? errorId : null, submitError ? submitErrorId : null]
+                [
+                  showNameError ? errorId : null,
+                  submitError ? submitErrorId : null,
+                ]
                   .filter(Boolean)
                   .join(" ") || undefined
               }
-              className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive"
             />
 
-            {showError && (
-              <p
-                id={errorId}
-                role="alert"
-                className="mt-1.5 text-xs text-destructive"
-              >
-                {error}
-              </p>
-            )}
+            <div className="flex items-center justify-between gap-2">
+              {showNameError ? (
+                <p
+                  id={errorId}
+                  role="alert"
+                  className="text-xs text-destructive"
+                >
+                  {nameError}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Choose a name between {MIN} and {MAX} characters.
+                </p>
+              )}
 
-            <div>
-              <label
-                htmlFor={`${nameId}-description`}
-                className="mb-1.5 block text-sm font-medium"
-              >
-                Description
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
-                  (Optional)
-                </span>
-              </label>
-
-              <textarea
-                id={`${nameId}-description`}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={200}
-                rows={3}
-                placeholder="What is this workspace about?"
-                className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2.5 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-              />
-
-              <p className="mt-1 text-right text-xs text-muted-foreground">
-                {description.length}/200
-              </p>
+              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                {name.length}/{MAX}
+              </span>
             </div>
-
-            {submitError && (
-              <p
-                id={submitErrorId}
-                role="alert"
-                className="mt-1.5 text-xs text-destructive"
-              >
-                {submitError}
-              </p>
-            )}
           </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor={descriptionId}
+              className="text-sm font-medium text-foreground"
+            >
+              Description
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                (Optional)
+              </span>
+            </label>
+
+            <Textarea
+              id={descriptionId}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              maxLength={200}
+              rows={3}
+              placeholder="What is this workspace about?"
+              className="min-h-24 resize-none"
+            />
+
+            <p className="text-right text-xs tabular-nums text-muted-foreground">
+              {description.length}/200
+            </p>
+          </div>
+
+          {submitError && (
+            <p
+              id={submitErrorId}
+              role="alert"
+              className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
+              {submitError}
+            </p>
+          )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-border px-5 py-4">
-          <button
+        {/* Footer */}
+        <div className="flex flex-col-reverse gap-2 border-t border-border bg-muted/30 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <Button
             type="button"
+            variant="outline"
             onClick={() => dialogRef.current?.close()}
             disabled={isSubmitting}
-            className="h-10 rounded-xl px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            className="w-full sm:w-auto"
           >
             Cancel
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting}
-            className="h-10 rounded-xl bg-synapse-gradient px-4 text-sm font-medium text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full sm:w-auto"
           >
+            {isSubmitting && (
+              <LoaderCircle className="size-4 animate-spin" />
+            )}
             {isSubmitting ? "Creating..." : "Create workspace"}
-          </button>
+          </Button>
         </div>
       </form>
     </dialog>

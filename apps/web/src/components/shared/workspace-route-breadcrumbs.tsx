@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useParams, usePathname } from "next/navigation";
@@ -14,6 +15,12 @@ const routeLabels: Record<string, string> = {
   trash: "Trash",
 };
 
+function formatSegment(segment: string): string {
+  return segment
+    .replace(/[-_]/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
 export function WorkspaceRouteBreadcrumbs() {
   const pathname = usePathname();
   const params = useParams<{ workspaceId: string }>();
@@ -22,22 +29,42 @@ export function WorkspaceRouteBreadcrumbs() {
   const { data: workspace, isPending } = useWorkspaceDetail(workspaceId);
 
   const segments = pathname.split("/").filter(Boolean);
-  const currentSection = segments[2];
-
   const workspaceName = isPending
     ? "Loading workspace..."
-    : workspace?.name ?? "Workspace";
+    : workspace?.name || "Workspace";
 
   const items: BreadcrumbItemData[] = [
-    { label: "Dashboard", href: "/dashboard" },
+    {
+      label: "Dashboard",
+      href: "/dashboard",
+    },
     {
       label: workspaceName,
       href: `/workspaces/${workspaceId}`,
     },
-    {
-      label: routeLabels[currentSection] ?? "Overview",
-    },
   ];
+
+  const workspaceSection = segments[2];
+
+  if (workspaceSection) {
+    items.push({
+      label:
+        routeLabels[workspaceSection.toLowerCase()] ??
+        formatSegment(workspaceSection),
+      href:
+        segments.length > 3
+          ? `/${segments.slice(0, 3).join("/")}`
+          : undefined,
+    });
+  } else {
+    items.push({ label: "Overview" });
+  }
+
+  if (segments.length > 3) {
+    items.push({
+      label: formatSegment(segments[segments.length - 1]),
+    });
+  }
 
   return <PageBreadcrumbBar items={items} />;
 }

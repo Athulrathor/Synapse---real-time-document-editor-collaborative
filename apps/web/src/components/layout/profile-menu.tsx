@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -10,9 +11,11 @@ import {
 } from "lucide-react";
 
 import { useAuthStore } from "@/stores/auth-store-ui";
+import { env } from "@/libs/env";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { env } from "@/libs/env";
 
 export function ProfileMenu() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -38,6 +40,10 @@ export function ProfileMenu() {
       .slice(0, 2)
       .map((part) => part.charAt(0).toUpperCase())
       .join("") || "U";
+
+  const avatarUrl = user?.avatar?.path
+    ? `${env.urls.ImagekitUrl}/${user.avatar.path}`
+    : undefined;
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -58,14 +64,14 @@ export function ProfileMenu() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="h-10 min-w-0 gap-2 rounded-full px-1.5 py-4 sm:px-2"
+          className="h-10 min-w-0 gap-2 rounded-lg px-2"
           aria-label="Open profile menu"
         >
-          <Avatar className="size-8 shrink-0 ring-2 ring-primary/20">
-            {user?.avatar?.path && (
+          <Avatar className="size-8 shrink-0">
+            {avatarUrl && (
               <AvatarImage
-                src={`${env.urls.ImagekitUrl}/${user.avatar.path}`}
-                alt={user.name || "Profile picture"}
+                src={avatarUrl}
+                alt={user?.name || "Profile picture"}
               />
             )}
 
@@ -74,12 +80,12 @@ export function ProfileMenu() {
             </AvatarFallback>
           </Avatar>
 
-          <span className="hidden min-w-0 max-w-32 text-left sm:block">
-            <span className="block truncate text-xs font-medium">
+          <span className="hidden min-w-0 max-w-36 text-left sm:block">
+            <span className="block truncate text-sm font-medium text-foreground">
               {user?.name || "My account"}
             </span>
 
-            <span className="block truncate text-[11px] text-muted-foreground">
+            <span className="block truncate text-xs text-muted-foreground">
               {user?.email || "Account"}
             </span>
           </span>
@@ -95,25 +101,25 @@ export function ProfileMenu() {
         align="end"
         sideOffset={8}
         collisionPadding={12}
-        className="w-[min(17rem,calc(100vw-1.5rem))] rounded-lg"
+        className="w-[min(17rem,calc(100vw-1.5rem))] rounded-xl"
       >
         <DropdownMenuLabel className="p-3 font-normal">
           <div className="flex min-w-0 items-center gap-3">
             <Avatar className="size-10 shrink-0">
-              {user?.avatar?.path && (
+              {avatarUrl && (
                 <AvatarImage
-                  src={`${env.urls.ImagekitUrl}/${user.avatar.path}`}
-                  alt={user.name || "Profile picture"}
+                  src={avatarUrl}
+                  alt={user?.name || "Profile picture"}
                 />
               )}
 
-              <AvatarFallback className="bg-primary/10 font-semibold text-primary">
+              <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
                 {initials}
               </AvatarFallback>
             </Avatar>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">
+              <p className="truncate text-sm font-semibold text-foreground">
                 {user?.name || "My account"}
               </p>
 
@@ -128,7 +134,7 @@ export function ProfileMenu() {
 
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
-            <Link href={`/settings/profile`} className="cursor-pointer">
+            <Link href="/settings/profile">
               <Settings2 className="size-4" />
               Settings
             </Link>
@@ -144,7 +150,6 @@ export function ProfileMenu() {
             event.preventDefault();
             void handleLogout();
           }}
-          className="cursor-pointer"
         >
           {isLoggingOut ? (
             <LoaderCircle className="size-4 animate-spin" />

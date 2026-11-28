@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -61,15 +62,20 @@ export function DocumentHeader({
   const remainingCount = Math.max(collaborators.length - 3, 0);
 
   return (
-    <header className="border-b bg-background">
-      <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center gap-2 px-3 sm:px-5">
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-background">
+      <div className="mx-auto flex min-h-14 w-full max-w-[1600px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
         {/* Breadcrumbs */}
         <div className="min-w-0 flex-1 overflow-hidden">
           <Breadcrumb>
             <BreadcrumbList className="flex-nowrap gap-1.5 text-xs sm:text-sm">
               <BreadcrumbItem className="hidden sm:flex">
                 <BreadcrumbLink asChild>
-                  <Link href="/dashboard">Dashboard</Link>
+                  <Link
+                    href="/dashboard"
+                    className="whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    Dashboard
+                  </Link>
                 </BreadcrumbLink>
               </BreadcrumbItem>
 
@@ -77,9 +83,12 @@ export function DocumentHeader({
                 <ChevronRight className="size-3.5" />
               </BreadcrumbSeparator>
 
-              <BreadcrumbItem className="hidden sm:flex">
+              <BreadcrumbItem className="hidden min-w-0 sm:flex">
                 <BreadcrumbLink asChild>
-                  <Link href={`/workspaces/${workspaceId}`}>
+                  <Link
+                    href={`/workspaces/${workspaceId}`}
+                    className="max-w-32 truncate text-muted-foreground transition-colors hover:text-foreground"
+                  >
                     {workspaceName}
                   </Link>
                 </BreadcrumbLink>
@@ -90,10 +99,9 @@ export function DocumentHeader({
               </BreadcrumbSeparator>
 
               <BreadcrumbItem className="min-w-0">
-                <BreadcrumbPage className="flex min-w-0 items-center gap-1.5">
-                  <FileText className="size-3.5 shrink-0" />
-
-                  <span className="truncate font-medium">
+                <BreadcrumbPage className="flex min-w-0 items-center gap-1.5 font-medium text-foreground">
+                  <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                  <span className="truncate">
                     {documentTitle || "Untitled document"}
                   </span>
                 </BreadcrumbPage>
@@ -104,20 +112,19 @@ export function DocumentHeader({
 
         {/* Collaborators */}
         {collaborators.length > 0 && (
-          <div className="flex shrink-0 items-center">
+          <div className="hidden shrink-0 items-center sm:flex">
             <div className="flex -space-x-2">
               {visibleCollaborators.map((collaborator) => (
                 <Avatar
                   key={collaborator.id}
-                  className="size-7 border-2 border-background sm:size-8"
+                  className="size-8 border-2 border-background"
                   title={collaborator.name}
                 >
                   <AvatarImage
                     src={collaborator.avatar ?? undefined}
                     alt={collaborator.name}
                   />
-
-                  <AvatarFallback className="text-[10px]">
+                  <AvatarFallback className="text-[10px] font-medium">
                     {collaborator.name
                       .split(" ")
                       .map((part) => part[0])
@@ -130,7 +137,7 @@ export function DocumentHeader({
             </div>
 
             {remainingCount > 0 && (
-              <span className="ml-1.5 text-xs text-muted-foreground">
+              <span className="ml-2 text-xs font-medium text-muted-foreground">
                 +{remainingCount}
               </span>
             )}
@@ -139,26 +146,33 @@ export function DocumentHeader({
 
         {/* Share */}
         <Button
+          type="button"
           variant="outline"
           size="sm"
-          className="h-8 shrink-0 gap-1.5 px-2.5"
+          className="h-9 shrink-0 gap-2 px-3"
           onClick={onShare}
         >
           <Share2 className="size-3.5" />
           <span className="hidden sm:inline">Share</span>
         </Button>
 
+        {/* Favorite */}
         <Button
           type="button"
-          variant={isFavorite ? "secondary" : "ghost"}
+          variant="ghost"
           size="icon"
-          className="size-8 shrink-0"
+          className="size-9 shrink-0"
           aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
+          aria-pressed={isFavorite}
           title={isFavorite ? "Remove from favorites" : "Add to favorites"}
           onClick={onToggleFavorite}
         >
           <Star
-            className={`size-4 ${isFavorite ? "fill-yellow-400 text-yellow-500" : ""}`}
+            className={
+              isFavorite
+                ? "size-4 fill-amber-400 text-amber-500"
+                : "size-4 text-muted-foreground"
+            }
           />
         </Button>
 
@@ -166,17 +180,21 @@ export function DocumentHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
+              type="button"
               variant="ghost"
               size="icon"
-              className="size-8 shrink-0"
+              className="size-9 shrink-0"
               aria-label="Document actions"
             >
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem onSelect={onRestore}>Restore</DropdownMenuItem>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onSelect={onRestore}>
+              <FileText className="mr-2 size-4" />
+              Restore
+            </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 

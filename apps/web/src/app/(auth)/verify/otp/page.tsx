@@ -1,20 +1,39 @@
+
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
+
 import { authService } from "@/apis/auth-api";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function VerifyOtpPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
   const submittingRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,10 +59,10 @@ export default function VerifyOtpPage() {
     setLoading(true);
 
     try {
-      const result = await authService.verifyPasswordResetOtp({
+      const result = (await authService.verifyPasswordResetOtp({
         email: normalizedEmail,
         otp,
-      }) as {resetToken: string};
+      })) as { resetToken: string };
 
       if (!result?.resetToken) {
         throw new Error(
@@ -51,7 +70,7 @@ export default function VerifyOtpPage() {
         );
       }
 
-      // Never put the OTP or reset token in the URL.
+      // Keep sensitive reset credentials out of the URL.
       sessionStorage.setItem(
         "synapse-password-reset-token",
         result.resetToken,
@@ -62,9 +81,9 @@ export default function VerifyOtpPage() {
         normalizedEmail,
       );
 
-      setSuccess("Code verified. Taking you to the password reset page...");
+      setSuccess("Code verified. Redirecting you to reset your password...");
 
-      window.setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
         router.replace("/reset-password");
       }, 900);
     } catch (err: unknown) {
@@ -73,31 +92,39 @@ export default function VerifyOtpPage() {
           ? err.message
           : "We couldn't verify the code. Please try again.",
       );
-    } finally {
+
       submittingRef.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-10 text-foreground">
-      <section className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Verify reset code
-        </h1>
+    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10 text-foreground">
+      <section className="w-full max-w-md rounded-xl border bg-card p-6 sm:p-8">
+        {/* Header */}
+        <div className="space-y-3">
+          <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10">
+            <ShieldCheck className="size-6 text-primary" />
+          </div>
 
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          Enter the email address and six-digit code you received. The code
-          expires after five minutes.
-        </p>
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Verify reset code
+            </h1>
 
+            <p className="text-sm leading-6 text-muted-foreground">
+              Enter the email address and six-digit code you received.
+              The code expires after five minutes.
+            </p>
+          </div>
+        </div>
+
+        {/* Form */}
         <form onSubmit={handleSubmit} className="mt-7 space-y-5">
           <div className="space-y-2">
-            <label htmlFor="email" className="text-sm font-medium">
-              Email address
-            </label>
+            <Label htmlFor="email">Email address</Label>
 
-            <input
+            <Input
               id="email"
               type="email"
               autoComplete="email"
@@ -106,16 +133,14 @@ export default function VerifyOtpPage() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={loading}
-              className="h-11 w-full rounded-lg border bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              placeholder="you@example.com"
             />
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="otp" className="text-sm font-medium">
-              Six-digit code
-            </label>
+            <Label htmlFor="otp">Six-digit code</Label>
 
-            <input
+            <Input
               id="otp"
               type="text"
               inputMode="numeric"
@@ -129,37 +154,46 @@ export default function VerifyOtpPage() {
               }
               disabled={loading}
               placeholder="000000"
-              className="h-12 w-full rounded-lg border bg-background px-3 text-center text-lg tracking-[0.35em] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+              className="h-12 text-center text-lg tracking-[0.35em]"
             />
           </div>
 
           {error && (
-            <p
+            <div
               role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+              className="rounded-md border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive"
             >
               {error}
-            </p>
+            </div>
           )}
 
           {success && (
-            <p
+            <div
               role="status"
-              className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm"
+              className="flex items-start gap-2 rounded-md border border-emerald-600/20 bg-emerald-600/5 p-3 text-sm text-emerald-600"
             >
-              {success}
-            </p>
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+              <p className="leading-5">{success}</p>
+            </div>
           )}
 
-          <button
+          <Button
             type="submit"
-            disabled={loading}
-            className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full"
+            disabled={loading || !!success}
           >
-            {loading ? "Verifying code..." : "Verify code"}
-          </button>
+            {loading ? (
+              <>
+                <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+                Verifying code...
+              </>
+            ) : (
+              "Verify code"
+            )}
+          </Button>
         </form>
 
+        {/* Links */}
         <div className="mt-6 flex flex-col gap-3 text-center text-sm">
           <Link
             href={`/forgot-password?email=${encodeURIComponent(email.trim())}`}
@@ -170,12 +204,12 @@ export default function VerifyOtpPage() {
 
           <Link
             href="/login"
-            className="text-muted-foreground hover:underline"
+            className="text-muted-foreground hover:text-foreground"
           >
             Return to sign in
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
