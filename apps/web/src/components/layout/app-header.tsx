@@ -11,7 +11,7 @@ import { NotificationsMenu } from "@/components/layout/notifications-menu";
 import { ProfileMenu } from "@/components/layout/profile-menu";
 
 import { Button } from "@/components/ui/button";
-import { useSidebarOptional } from "@/components/ui/sidebar";
+import { useSidebarOptional } from "../ui/sidebar";
 
 import logo from "../../../public/synapse.svg";
 
