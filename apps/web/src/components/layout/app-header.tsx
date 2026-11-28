@@ -62,7 +62,6 @@ export function AppHeader() {
 
           <span className="truncate text-base font-semibold tracking-tight">
             Synapse
-            <h1 className="text-sm text-muted">workspaces</h1>
           </span>
         </Link>
       </div>
