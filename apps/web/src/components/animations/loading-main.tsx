@@ -1,5 +1,6 @@
 
 import Image from "next/image";
+import synapse from "../../../public/logo.svg";
 
 export function WorkspaceLoadingScreen() {
   return (
@@ -11,7 +12,7 @@ export function WorkspaceLoadingScreen() {
       <div className="flex w-full max-w-sm flex-col items-center">
         <div className="relative mb-7 size-24 sm:size-28">
           <Image
-            src="/synapse.svg"
+            src={synapse}
             alt="Synapse"
             fill
             priority

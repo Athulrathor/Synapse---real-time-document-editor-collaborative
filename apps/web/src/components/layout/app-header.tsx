@@ -11,12 +11,12 @@ import { NotificationsMenu } from "@/components/layout/notifications-menu";
 import { ProfileMenu } from "@/components/layout/profile-menu";
 
 import { Button } from "@/components/ui/button";
-import { useSidebar } from "../ui/sidebar";
+import { useSidebarOptional } from "../ui/sidebar";
 
 import logo from "../../../public/logo.svg";
 
 export function AppHeader() {
-  const sidebar = useSidebar();
+  const sidebar = useSidebarOptional();
   const router = useRouter();
   const pathname = usePathname();
 
