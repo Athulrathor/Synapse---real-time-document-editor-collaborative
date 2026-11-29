@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -19,11 +18,7 @@ import {
 
 import type { ActivityItem, ActivityType } from "@/types/activity.type";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 
 interface ActivityTimelineProps {
@@ -61,57 +56,66 @@ function formatActivityDate(value: string) {
 
 const activityConfig: Record<
   ActivityType,
-  { label: string; icon: typeof Activity }
+  { label: string; isDeleted: boolean; icon: typeof Activity }
 > = {
   DOCUMENT_CREATED: {
     label: "created a document",
+    isDeleted: false,
     icon: FilePlus2,
   },
   DOCUMENT_UPDATED: {
     label: "updated a document",
+    isDeleted: false,
     icon: FilePenLine,
   },
   VERSION_RESTORED: {
     label: "restored a document version",
+    isDeleted: false,
     icon: RotateCcw,
   },
   DOCUMENT_ARCHIVED: {
     label: "archived a document",
+    isDeleted: false,
     icon: Archive,
   },
   DOCUMENT_RESTORED: {
     label: "restored a document",
+    isDeleted: false,
     icon: RotateCcw,
   },
   DOCUMENT_DELETED: {
     label: "moved a document to trash",
+    isDeleted: true,
     icon: Trash2,
   },
   DOCUMENT_PERMANENTLY_DELETED: {
     label: "permanently deleted a document",
+    isDeleted: true,
     icon: Trash,
   },
   DOCUMENT_SHARED: {
     label: "shared a document",
+    isDeleted: false,
     icon: Share2,
   },
   COMMENT_ADDED: {
     label: "added a comment",
+    isDeleted: false,
     icon: MessageSquare,
   },
   COMMENT_UPDATED: {
     label: "updated a comment",
+    isDeleted: false,
     icon: Pencil,
   },
   COMMENT_DELETED: {
     label: "deleted a comment",
+    isDeleted: true,
     icon: Trash2,
   },
 };
 
-export function ActivityTimeline({
-  activities,
-}: ActivityTimelineProps) {
+export function ActivityTimeline({ activities }: ActivityTimelineProps) {
   const router = useRouter();
 
   if (activities.length === 0) return null;
@@ -179,7 +183,7 @@ export function ActivityTimeline({
 
               <button
                 type="button"
-                disabled={!isClickable}
+                disabled={config.isDeleted}
                 onClick={() => {
                   if (activity.documentId) {
                     router.push(
@@ -188,14 +192,14 @@ export function ActivityTimeline({
                   }
                 }}
                 aria-label={
-                  isClickable
-                    ? `Open document: ${title}`
-                    : `${title} activity`
+                  isClickable ? `Open document: ${title}` : `${title} activity`
                 }
                 className={`group/card w-full min-w-0 rounded-lg border border-border bg-card p-3 text-left transition-colors ${
-                  isClickable
-                    ? "cursor-pointer hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    : "cursor-default"
+                  config.isDeleted
+                    ? "cursor-not-allowed opacity-50"
+                    : isClickable
+                      ? "cursor-pointer hover:border-primary/40 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                      : "cursor-default"
                 }`}
               >
                 <div className="flex min-w-0 items-start gap-3">
@@ -233,10 +237,7 @@ export function ActivityTimeline({
 
                         {contributorCount > 1 && (
                           <Badge variant="outline" className="gap-1">
-                            <Users
-                              aria-hidden="true"
-                              className="size-3"
-                            />
+                            <Users aria-hidden="true" className="size-3" />
                             {contributorCount} contributors
                           </Badge>
                         )}

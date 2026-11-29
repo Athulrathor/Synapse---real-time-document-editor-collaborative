@@ -23,6 +23,7 @@ export interface ActivityActor {
 
 export interface ActivityWorkspace {
   id: string;
+  isDeleted: boolean;
   name: string;
 }
 

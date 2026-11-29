@@ -46,7 +46,8 @@ function NotificationRow({
     <button
       type="button"
       onClick={() => {
-        if (unread) onRead(item.id);
+        // if (unread) onRead(item.id);
+        console.log(item)
       }}
       aria-label={`${item.title}${unread ? ", unread" : ""}`}
       aria-disabled={!unread}

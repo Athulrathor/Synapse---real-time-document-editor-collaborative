@@ -28,6 +28,7 @@ export function DashboardStatCard({
     <Card
       aria-busy={isLoading}
       className="min-w-0 shadow-none"
+      aria-disabled
     >
       <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-2">
         <CardTitle className="min-w-0 truncate text-sm font-medium text-muted-foreground">

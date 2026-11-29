@@ -60,7 +60,7 @@ export function AppHeader() {
             className="size-8 shrink-0 rounded-lg"
           />
 
-          <span className="truncate text-sm md:text-2xl  font-semibold tracking-tight">
+          <span className="truncate text-2xl  font-semibold tracking-tight">
             Synapse
           </span>
         </Link>

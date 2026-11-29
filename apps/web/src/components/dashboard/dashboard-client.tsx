@@ -8,7 +8,6 @@ import {
   Clock3,
   FileText,
   FolderKanban,
-  Search,
   Users,
 } from "lucide-react";
 
@@ -155,13 +154,13 @@ export function DashboardClient() {
             </p>
           </div>
 
-          <Link
-            href="/search"
+          {/* <Link
+            href="/workspaces/documents"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-md text-sm font-medium text-primary outline-none transition-colors hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             Find documents
             <ArrowRight className="size-4" />
-          </Link>
+          </Link> */}
         </div>
 
         <div className="divide-y divide-border">
@@ -257,7 +256,7 @@ export function DashboardClient() {
           </div>
 
           <Link
-            href="/workspaces"
+            href="/workspace"
             className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:text-primary/80"
           >
             View all
