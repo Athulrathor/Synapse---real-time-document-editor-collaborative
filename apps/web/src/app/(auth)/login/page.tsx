@@ -60,6 +60,34 @@ export default function LoginPage() {
   const [oauthProcessing, setOauthProcessing] = useState(false);
   const [error, setError] = useState("");
 
+  // function handleGoogleLogin() {
+  //   if (loading || oauthProcessingRef.current) return;
+
+  //   setError("");
+
+  //   const apiUrl = env.urls.apiUrl;
+
+  //   if (!apiUrl) {
+  //     setError("Authentication service is not configured.");
+  //     return;
+  //   }
+
+  //   const popupUrl = `${apiUrl.replace(/\/$/, "")}/auth/google`;
+
+  //   const popup = window.open(
+  //     popupUrl,
+  //     "synapse-google-login",
+  //     "width=500,height=650,popup=yes",
+  //   );
+
+  //   if (!popup) {
+  //     setError("Please allow popups to sign in with Google.");
+  //     return;
+  //   }
+
+  //   popupRef.current = popup;
+  // }
+
   function handleGoogleLogin() {
     if (loading || oauthProcessingRef.current) return;
 
@@ -72,20 +100,7 @@ export default function LoginPage() {
       return;
     }
 
-    const popupUrl = `${apiUrl.replace(/\/$/, "")}/auth/google`;
-
-    const popup = window.open(
-      popupUrl,
-      "synapse-google-login",
-      "width=500,height=650,popup=yes",
-    );
-
-    if (!popup) {
-      setError("Please allow popups to sign in with Google.");
-      return;
-    }
-
-    popupRef.current = popup;
+    window.location.assign(`${apiUrl.replace(/\/$/, "")}/auth/google`);
   }
 
   useEffect(() => {

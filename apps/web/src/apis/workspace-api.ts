@@ -68,6 +68,12 @@ export const workspaceService = {
     );
   },
 
+  getInvitationById(invitationId: string): Promise<WorkspaceInvitation> {
+    return apiRequest<WorkspaceInvitation>(
+      API_ENDPOINTS.workspaces.invitation(invitationId),
+    );
+  },
+
   // Revoke invitation
   revokeInvitation(
     workspaceId: string,

@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Mail, AlertCircle, CheckCircle2 } from "lucide-react";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 
 import {
   useAcceptWorkspaceInvitation,
+  useGetWorkspaceInvitationById,
   useRejectWorkspaceInvitation,
 } from "@/hooks/use-workspace";
 
@@ -29,9 +30,11 @@ export default function InvitationsPage() {
   const [error, setError] = useState("");
 
   const token = searchParams.get("token");
+  const invitationId = searchParams.get("invitationId");
 
   const acceptMutation = useAcceptWorkspaceInvitation();
   const rejectMutation = useRejectWorkspaceInvitation();
+  const invitationQuery = useGetWorkspaceInvitationById(invitationId || "");
 
   const isSubmitting =
     acceptMutation.isPending || rejectMutation.isPending;
@@ -77,7 +80,7 @@ export default function InvitationsPage() {
     );
   }
 
-  if (!token) {
+  if (!token || !invitationId) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center px-4">
         <div className="w-full max-w-md space-y-3 rounded-lg border bg-card p-6 text-center">

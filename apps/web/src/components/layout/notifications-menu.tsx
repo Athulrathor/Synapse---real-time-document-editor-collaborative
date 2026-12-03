@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { useNotifications } from "@/hooks/use-notifications";
 
 import type { Notification } from "@/types/notification.type";
+import { useRouter } from "next/navigation";
 
 function formatNotificationTime(date: string): string {
   const timestamp = new Date(date).getTime();
@@ -35,20 +36,48 @@ function NotificationRow({
   item,
   onRead,
   isMarkingAsRead,
+  router,
 }: {
   item: Notification;
   onRead: (id: string) => void;
   isMarkingAsRead: boolean;
+  router: ReturnType<typeof useRouter>;
 }) {
   const unread = !item.isRead;
+
+  const handleClickNotification = () => {
+    if (unread) {
+      onRead(item.id);
+    };
+
+    switch (item.type) {
+  case "DOCUMENT_CREATED":
+    if (item.resourceId) {
+      router.push(`/documents/${item.resourceId}`);
+    }
+    break;
+
+  case "WORKSPACE_INVITATION":
+    if (item.resourceId) {
+      router.push(
+        `/invitations?invitationId=${encodeURIComponent(item.resourceId)}`
+      );
+    }
+    break;
+
+  case "WORKSPACE_ROLE_CHANGED":
+    router.push("/workspaces/members");
+    break;
+
+  default:
+    break;
+}
+  };
 
   return (
     <button
       type="button"
-      onClick={() => {
-        // if (unread) onRead(item.id);
-        console.log(item)
-      }}
+      onClick={() => handleClickNotification()}
       aria-label={`${item.title}${unread ? ", unread" : ""}`}
       aria-disabled={!unread}
       className={`flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/70 focus-visible:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
@@ -108,6 +137,8 @@ export function NotificationsMenu() {
     isMarkingAsRead,
     isMarkingAllAsRead,
   } = useNotifications();
+
+  const router = useRouter();
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -207,6 +238,7 @@ export function NotificationsMenu() {
                   key={item.id}
                   item={item}
                   isMarkingAsRead={isMarkingAsRead}
+                  router={router}
                   onRead={(id) => {
                     void markAsRead(id).catch(() => {});
                   }}

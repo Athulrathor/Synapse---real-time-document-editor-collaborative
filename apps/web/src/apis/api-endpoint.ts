@@ -35,6 +35,8 @@ export const API_ENDPOINTS = {
     invitations: (workspaceId: string) =>
       `/workspaces/${workspaceId}/invitations`,
 
+    invitation: (invitationId: string) => `/invitations/${invitationId}`,
+
     revokeInvitation: (workspaceId: string, invitationId: string) =>
       `/workspaces/${workspaceId}/invitations/${invitationId}`,
 

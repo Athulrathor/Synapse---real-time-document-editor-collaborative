@@ -62,6 +62,10 @@ export class WorkspacesService {
     return workspace;
   }
 
+  getInvitationByInvitationId(invitationId: string) {
+    return this.workspacesRepository.findInvitationByInviteId(invitationId);
+  };
+
   async create(userId: string, dto: CreateWorkspaceDto) {
     const workspace = await this.workspacesRepository.createWorkspaceWithOwner(
       userId,

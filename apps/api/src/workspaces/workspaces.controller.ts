@@ -71,6 +71,16 @@ export class WorkspacesController {
     return this.workspacesService.findOne(workspaceId, req.user.userId);
   }
 
+  @Get('/invitations/:invitationId')
+  @ResponseMessage('Workspace invitation retrieved successfully.')
+  getInvitationByInvitationId(
+    @Param('invitationId') invitationId: string,
+  ) {
+    this.validateUuid(invitationId, 'Invitation ID');
+
+    return this.workspacesService.getInvitationByInvitationId(invitationId);
+  }
+
   @Patch(':workspaceId')
   @UseGuards(WorkspaceRoleGuard)
   @Roles(WorkspaceRole.OWNER, WorkspaceRole.ADMIN)

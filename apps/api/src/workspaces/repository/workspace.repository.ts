@@ -403,6 +403,21 @@ export class WorkspacesRepository {
     });
   }
 
+  findInvitationByInviteId(invitationId: string) {
+    return this.prisma.workspaceInvitation.findUnique({
+      where: { id: invitationId },
+      select: {
+        id: true,
+        workspaceId: true,
+        email: true,
+        invitedUserId: true,
+        role: true,
+        status: true,
+        expiresAt: true,
+      },
+    });
+  }
+
   async acceptInvitation(invitationId: string, userId: string) {
     return this.prisma.$transaction(async (tx: PrismaTransaction) => {
       const invitation = await tx.workspaceInvitation.findUnique({

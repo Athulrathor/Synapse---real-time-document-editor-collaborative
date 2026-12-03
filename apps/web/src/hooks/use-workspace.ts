@@ -105,6 +105,15 @@ export function useSendWorkspaceInvitation(workspaceId: string) {
   });
 }
 
+export const useGetWorkspaceInvitationById = (invitationId: string) => {
+  return useQuery({
+    queryKey: ["workspace-invitation", invitationId],
+    queryFn: () => workspaceService.getInvitationById(invitationId),
+    enabled: !!invitationId,
+    staleTime: 30 * 1000,
+  });
+}
+
 // Revoke invitation
 export function useRevokeWorkspaceInvitation(workspaceId: string) {
   const queryClient = useQueryClient();

@@ -1,10 +1,12 @@
-export type NotificationType =
+export type NotificationType = "DOCUMENT_CREATED"
   | "DOCUMENT_SHARED"
   | "DOCUMENT_COMMENTED"
+  | "DOCUMENT_MENTION"
   | "COMMENT_MENTIONED"
+  | "COMMENT_ADDED"
   | "COMMENT_REPLIED"
   | "WORKSPACE_INVITATION"
-  | "PERMISSION_CHANGED";
+  | "WORKSPACE_ROLE_CHANGED";
 
 export interface NotificationActor {
   id: string;
@@ -13,14 +15,14 @@ export interface NotificationActor {
 }
 
 export interface Notification {
-  id: string;
+ id: string;
   type: NotificationType;
   title: string;
   message: string;
   isRead: boolean;
   actor?: NotificationActor | null;
-  entityId?: string | null;
-  entityType?: string | null;
+  resourceId: string | null;
+  resourceType: string | null;
   readAt: string | null;
   createdAt: string;
 }

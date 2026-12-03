@@ -125,12 +125,12 @@ export class AuthController {
     }
 
     res.cookie('refresh_token', result.refreshToken, {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'none',
-  maxAge: 30 * 24 * 60 * 60 * 1000,
-  path: '/api/v1/auth',
-});
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+      path: '/api/v1/auth',
+    });
 
     return {
       accessToken: result?.accessToken,
@@ -175,12 +175,12 @@ export class AuthController {
     });
 
     res.cookie('refresh_token', result.refreshToken, {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'none',
-  maxAge: 30 * 24 * 60 * 60 * 1000,
-  path: '/api/v1/auth',
-});
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+      path: '/api/v1/auth',
+    });
 
     return {
       accessToken: result.accessToken,
@@ -248,7 +248,6 @@ export class AuthController {
       sameSite: 'none',
       path: '/api/v1/auth',
     });
-    
   }
 
   @Post('forgot/password')
@@ -329,12 +328,12 @@ export class AuthController {
       );
 
       res.cookie('refresh_token', result.refreshToken, {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'none',
-  maxAge: 30 * 24 * 60 * 60 * 1000,
-  path: '/api/v1/auth',
-});
+        httpOnly: true,
+        secure: true,
+        sameSite: 'none',
+        maxAge: 30 * 24 * 60 * 60 * 1000,
+        path: '/api/v1/auth',
+      });
 
       const redirectUrl = new URL('/google/callback', frontendUrl);
 

@@ -5,45 +5,47 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, LoaderCircle, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { refreshAccessToken } from "@/apis/api-client";
+import { useAuthStore } from "@/stores/auth-store-ui";
 
 export default function GoogleCallbackPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+const searchParams = useSearchParams();
 
-  const status = searchParams.get("status");
-  const reason = searchParams.get("reason");
+const status = searchParams.get("status");
+const reason = searchParams.get("reason");
 
-  const handledRef = useRef(false);
+const setSession = useAuthStore((state) => state.setSession);
 
-  useEffect(() => {
-    if (handledRef.current) return;
+const handledRef = useRef(false);
 
-    if (status !== "success" && status !== "error") return;
+useEffect(() => {
+  if (handledRef.current) return;
+  if (status !== "success" && status !== "error") return;
 
-    handledRef.current = true;
+  handledRef.current = true;
 
-    // This page is opened inside the Google OAuth popup.
-    if (window.opener && !window.opener.closed) {
-      window.opener.postMessage(
-        {
-          type:
-            status === "success"
-              ? "GOOGLE_OAUTH_SUCCESS"
-              : "GOOGLE_OAUTH_ERROR",
-          reason,
-        },
-        window.location.origin,
-      );
+  if (status === "error") return;
 
-      window.close();
-      return;
-    }
+  async function completeGoogleLogin() {
+    try {
+      const response = await refreshAccessToken();
 
-    // Fallback when the callback page is opened directly.
-    if (status === "success") {
+      if (!response?.accessToken || !response?.user) {
+        throw new Error("Invalid session response.");
+      }
+
+      setSession(response.user, response.accessToken);
+
       router.replace("/");
+    } catch (error) {
+      console.error("Google login failed:", error);
+      router.replace("/login");
     }
-  }, [status, reason, router]);
+  }
+
+  void completeGoogleLogin();
+}, [status, reason, router, setSession]);
 
   const message =
     reason === "google_account_link_required"
