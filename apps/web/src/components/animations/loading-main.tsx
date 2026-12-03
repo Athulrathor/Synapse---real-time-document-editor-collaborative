@@ -1,4 +1,3 @@
-
 import Image from "next/image";
 import synapse from "../../../public/logo.svg";
 
@@ -7,7 +6,7 @@ export function WorkspaceLoadingScreen() {
     <div
       role="status"
       aria-label="Preparing your Synapse Workspace"
-      className="fixed inset-0 z-[100] flex min-h-svh items-center justify-center bg-background px-4 text-foreground"
+      className="synapse-loading fixed inset-0 z-100 flex min-h-svh items-center justify-center bg-background px-4 text-foreground"
     >
       <div className="flex w-full max-w-sm flex-col items-center">
         <div className="relative mb-7 size-24 sm:size-28">
@@ -17,7 +16,7 @@ export function WorkspaceLoadingScreen() {
             fill
             priority
             sizes="112px"
-            className="animate-[synapse-logo_2s_ease-in-out_infinite] object-contain motion-reduce:animate-none"
+            className="synapse-logo object-contain"
           />
         </div>
 
@@ -33,16 +32,16 @@ export function WorkspaceLoadingScreen() {
         </p>
 
         <div aria-hidden="true" className="mt-8 flex items-center gap-2">
-          <span className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
-          <span className="size-1.5 animate-pulse rounded-full bg-primary/60 [animation-delay:200ms] motion-reduce:animate-none" />
-          <span className="size-1.5 animate-pulse rounded-full bg-primary/30 [animation-delay:400ms] motion-reduce:animate-none" />
+          <span className="synapse-dot bg-primary" />
+          <span className="synapse-dot bg-primary/60" />
+          <span className="synapse-dot bg-primary/30" />
         </div>
 
         <div
           aria-hidden="true"
           className="mt-8 h-1 w-full max-w-64 overflow-hidden rounded-full bg-muted"
         >
-          <div className="h-full w-1/3 animate-[synapse-progress_2s_ease-in-out_infinite] rounded-full bg-primary motion-reduce:animate-none" />
+          <div className="synapse-progress h-full rounded-full bg-primary" />
         </div>
       </div>
     </div>
