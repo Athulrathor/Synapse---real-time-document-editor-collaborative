@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { UUID } from 'crypto';
 import { RedisService } from '../common/redis/redis.service.js';
-import { PrismaService } from '../database/prisma.service.js';
 
 interface StoredDocumentPresence {
   userId: UUID;
@@ -41,7 +40,6 @@ const ADD_PRESENCE_SOCKET_SCRIPT = `
       name = 'Collaborator',
       cursorPosition = cjson.null,
       selectionEnd = cjson.null,
-      isTyping = false
     }
   end
 
@@ -118,83 +116,83 @@ const REMOVE_PRESENCE_SOCKET_SCRIPT = `
 `;
 
 const UPDATE_PRESENCE_FIELD_SCRIPT = `
-  local raw = redis.call('GET', KEYS[1])
+//   local raw = redis.call('GET', KEYS[1])
 
-  if not raw then
-    return nil
-  end
+//   if not raw then
+//     return nil
+//   end
 
-  local data = cjson.decode(raw)
-  local userId = ARGV[1]
-  local field = ARGV[2]
-  local value = ARGV[3]
-  local now = tonumber(ARGV[4])
-  local ttl = tonumber(ARGV[5])
-  local path = tostring(ARGV[6])
+//   local data = cjson.decode(raw)
+//   local userId = ARGV[1]
+//   local field = ARGV[2]
+//   local value = ARGV[3]
+//   local now = tonumber(ARGV[4])
+//   local ttl = tonumber(ARGV[5])
+//   local path = tostring(ARGV[6])
 
-  local presence = data[userId]
+//   local presence = data[userId]
 
-  if not presence then
-    return cjson.encode(data)
-  end
+//   if not presence then
+//     return cjson.encode(data)
+//   end
 
-  if field == 'status' then
-    if value ~= 'viewing' and value ~= 'editing' then
-      return redis.error_reply('Invalid presence status')
-    end
+//   if field == 'status' then
+//     if value ~= 'viewing' and value ~= 'editing' then
+//       return redis.error_reply('Invalid presence status')
+//     end
 
-    presence.status = value
-  elseif field == 'isTyping' then
-    presence.isTyping = (value == 'true')
-  elseif field == 'cursorPosition' then
-    presence.cursorPosition = tonumber(value)
-  elseif field == 'selectionEnd' then
-    presence.selectionEnd = tonumber(value)
-  else
-    return redis.error_reply('Invalid presence field')
-  end
+//     presence.status = value
+//   elseif field == 'isTyping' then
+//     presence.isTyping = (value == 'true')
+//   elseif field == 'cursorPosition' then
+//     presence.cursorPosition = tonumber(value)
+//   elseif field == 'selectionEnd' then
+//     presence.selectionEnd = tonumber(value)
+//   else
+//     return redis.error_reply('Invalid presence field')
+//   end
 
-  presence.lastActiveAt = now
+//   presence.lastActiveAt = now
 
-  redis.call('SET', KEYS[1], cjson.encode(data), 'EX', ttl)
+//   redis.call('SET', KEYS[1], cjson.encode(data), 'EX', ttl)
 
-  return cjson.encode(data)
-`;
+//   return cjson.encode(data)
+// `;
 
 const UPDATE_CURSOR_SCRIPT = `
-  local raw = redis.call('GET', KEYS[1])
+//   local raw = redis.call('GET', KEYS[1])
 
-  if not raw then
-    return nil
-  end
+//   if not raw then
+//     return nil
+//   end
 
-  local data = cjson.decode(raw)
-  local userId = ARGV[1]
-  local position = tonumber(ARGV[2])
-  local selectionEnd = tonumber(ARGV[3])
-  local now = tonumber(ARGV[4])
-  local ttl = tonumber(ARGV[5])
-  local path = tostring(ARGV[6])
+//   local data = cjson.decode(raw)
+//   local userId = ARGV[1]
+//   local position = tonumber(ARGV[2])
+//   local selectionEnd = tonumber(ARGV[3])
+//   local now = tonumber(ARGV[4])
+//   local ttl = tonumber(ARGV[5])
+//   local path = tostring(ARGV[6])
 
-  local presence = data[userId]
+//   local presence = data[userId]
 
-  if not presence then
-    return cjson.encode(data)
-  end
+//   if not presence then
+//     return cjson.encode(data)
+//   end
 
-  if not position or not selectionEnd
-    or position < 0 or selectionEnd < 0 then
-    return redis.error_reply('Invalid cursor position')
-  end
+//   if not position or not selectionEnd
+//     or position < 0 or selectionEnd < 0 then
+//     return redis.error_reply('Invalid cursor position')
+//   end
 
-  presence.cursorPosition = position
-  presence.selectionEnd = selectionEnd
-  presence.lastActiveAt = now
+//   presence.cursorPosition = position
+//   presence.selectionEnd = selectionEnd
+//   presence.lastActiveAt = now
 
-  redis.call('SET', KEYS[1], cjson.encode(data), 'EX', ttl)
+//   redis.call('SET', KEYS[1], cjson.encode(data), 'EX', ttl)
 
-  return cjson.encode(data)
-`;
+//   return cjson.encode(data)
+// `;
 
 const PRESENCE_KEY_PREFIX = 'collaboration:presence:';
 const PRESENCE_TTL_SECONDS = 24 * 60 * 60;
@@ -205,8 +203,7 @@ export class PresenceService {
 
   constructor(
     private readonly redisService: RedisService,
-    private readonly prismaService: PrismaService,
-  ) {}
+  ) {};
 
   private getPresenceKey(documentId: UUID): string {
     return `${PRESENCE_KEY_PREFIX}${documentId}`;
