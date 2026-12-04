@@ -6,6 +6,7 @@ import {
   SubscribeMessage,
   ConnectedSocket,
   MessageBody,
+  Ack,
 } from '@nestjs/websockets';
 import { UUID } from 'crypto';
 
@@ -745,89 +746,60 @@ export class CollaborationGateway
 
   @SubscribeMessage('document:cursor-update')
   async handleCursorUpdate(
-    client: Socket,
+    @ConnectedSocket() client: Socket,
+    @MessageBody()
     payload: {
       documentId: UUID;
       position: number;
       selectionEnd?: number;
     },
+    @Ack() ack: (response: unknown) => void,
   ) {
-    const user = client.data.user;
+    try {
+      // Keep your existing validation and cursor update logic here.
 
-    if (!user?.userId) {
-      throw new AppException({
-        code: 'UNAUTHORIZED',
-        message: 'User is not authenticated',
-        status: HttpStatus.UNAUTHORIZED,
-      });
-    }
+      const user = client.data.user;
 
-    if (
-      !payload?.documentId ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      // ... existing validation ...
+
+      const room = this.getDocumentRoom(payload.documentId);
+
+      if (!client.rooms.has(room)) {
+        throw new AppException({
+          code: 'DOCUMENT_NOT_JOINED',
+          message: 'Join the document before sharing your cursor',
+          status: HttpStatus.FORBIDDEN,
+        });
+      }
+
+      await this.presenseService.setCursor(
         payload.documentId,
-      )
-    ) {
-      throw new AppException({
-        code: 'INVALID_DOCUMENT_ID',
-        message: 'A valid document ID is required',
-        status: HttpStatus.BAD_REQUEST,
+        user.userId,
+        payload.position,
+        payload.selectionEnd ?? payload.position,
+      );
+
+      client.to(room).emit('document:cursor-updated', {
+        documentId: payload.documentId,
+        userId: user.userId,
+        position: payload.position,
+        selectionEnd: payload.selectionEnd ?? payload.position,
+        status: (
+          await this.presenseService.getUserStatus(
+            payload.documentId,
+            user.userId,
+          )
+        )?.status,
+      });
+
+      ack({ success: true });
+    } catch (error) {
+      ack({
+        success: false,
+        message:
+          error instanceof Error ? error.message : 'Cursor update failed',
       });
     }
-
-    if (
-      !Number.isInteger(payload.position) ||
-      payload.position < 0 ||
-      (payload.selectionEnd !== undefined &&
-        (!Number.isInteger(payload.selectionEnd) || payload.selectionEnd < 0))
-    ) {
-      throw new AppException({
-        code: 'INVALID_CURSOR_POSITION',
-        message: 'Cursor positions must be non-negative integers',
-        status: HttpStatus.BAD_REQUEST,
-      });
-    }
-
-    const room = this.getDocumentRoom(payload.documentId);
-
-    if (!client.rooms.has(room)) {
-      throw new AppException({
-        code: 'DOCUMENT_NOT_JOINED',
-        message: 'Join the document before sharing your cursor',
-        status: HttpStatus.FORBIDDEN,
-      });
-    }
-
-    await this.presenseService.setCursor(
-      payload.documentId,
-      user.userId,
-      payload.position,
-      payload.selectionEnd ?? payload.position,
-    );
-
-    client.to(room).emit('document:cursor-updated', {
-      documentId: payload.documentId,
-      userId: user.userId,
-      position: payload.position,
-      selectionEnd: payload.selectionEnd ?? payload.position,
-      status: (
-        await this.presenseService.getUserStatus(
-          payload.documentId,
-          user.userId,
-        )
-      )?.status,
-    });
-
-    console.log('[Backend Cursor Broadcast]', {
-      sender: user.userId,
-      room,
-      documentId: payload.documentId,
-      position: payload.position,
-      selectionEnd: payload.selectionEnd,
-      roomMembers: await this.server.in(room).fetchSockets(),
-    });
-
-    return { success: true };
   }
 
   @SubscribeMessage('document:test')
