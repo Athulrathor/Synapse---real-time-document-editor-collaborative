@@ -415,7 +415,11 @@ export class CollaborationGateway
       );
 
       // Save first, then broadcast.
-      await this.yjsPersistenceService.persistUpdate(documentId,user.userId, update);
+      await this.yjsPersistenceService.persistUpdate(
+        documentId,
+        user.userId,
+        update,
+      );
 
       client.to(room).emit('collaboration:update', {
         documentId,
@@ -801,7 +805,7 @@ export class CollaborationGateway
       payload.selectionEnd ?? payload.position,
     );
 
-    client.to(room).emit('document:cursor-updated', {
+    this.server.to(room).emit("document:cursor-updated", {
       documentId: payload.documentId,
       userId: user.userId,
       position: payload.position,
@@ -814,14 +818,14 @@ export class CollaborationGateway
       )?.status,
     });
 
-    console.log("[Backend Cursor Broadcast]", {
-  sender: user.userId,
-  room,
-  documentId: payload.documentId,
-  position: payload.position,
-  selectionEnd: payload.selectionEnd,
-  roomMembers: await this.server.in(room).fetchSockets(),
-});
+    console.log('[Backend Cursor Broadcast]', {
+      sender: user.userId,
+      room,
+      documentId: payload.documentId,
+      position: payload.position,
+      selectionEnd: payload.selectionEnd,
+      roomMembers: await this.server.in(room).fetchSockets(),
+    });
 
     return { success: true };
   }
