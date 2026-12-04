@@ -805,7 +805,7 @@ export class CollaborationGateway
       payload.selectionEnd ?? payload.position,
     );
 
-    this.server.to(room).emit("document:cursor-updated", {
+    client.to(room).emit('document:cursor-updated', {
       documentId: payload.documentId,
       userId: user.userId,
       position: payload.position,

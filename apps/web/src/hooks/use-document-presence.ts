@@ -73,7 +73,7 @@ export function useDocumentPresence({
   const [cursorUpdates, setCursorUpdates] = useState<RemoteCursorUpdate[]>([]);
   const [isJoining, setIsJoining] = useState(false);
   const [connectionStatus, setConnectionStatus] =
-  useState<SocketConnectionStatus>("connecting");
+    useState<SocketConnectionStatus>("connecting");
 
   const setStatus = (status: PresenceStatus) => {
     const socket = socketRef.current;
@@ -108,11 +108,17 @@ export function useDocumentPresence({
       return;
     }
 
-    socket.emit("document:cursor-update", {
-      documentId,
-      position,
-      selectionEnd: selectionEnd ?? position,
-    });
+    socket.emit(
+      "document:cursor-update",
+      {
+        documentId,
+        position,
+        selectionEnd: selectionEnd ?? position,
+      },
+      (response: unknown) => {
+        console.log("[Cursor ACK]", response);
+      },
+    );
   };
 
   const retryJoinRef = useRef<(() => void) | null>(null);
@@ -307,24 +313,24 @@ export function useDocumentPresence({
     };
 
     const handleCursorUpdated = (update: RemoteCursorUpdate) => {
-  console.log("[Cursor Received]", update);
+      console.log("[Cursor Received]", update);
 
-  if (!active || update.documentId !== documentId) return;
+      if (!active || update.documentId !== documentId) return;
 
-  setCursorUpdates((previous) => {
-    const existing = previous.find(
-      (cursor) => cursor.userId === update.userId,
-    );
+      setCursorUpdates((previous) => {
+        const existing = previous.find(
+          (cursor) => cursor.userId === update.userId,
+        );
 
-    if (existing) {
-      return previous.map((cursor) =>
-        cursor.userId === update.userId ? update : cursor,
-      );
-    }
+        if (existing) {
+          return previous.map((cursor) =>
+            cursor.userId === update.userId ? update : cursor,
+          );
+        }
 
-    return [...previous, update];
-  });
-};
+        return [...previous, update];
+      });
+    };
 
     const handleUserLeft = (data: { documentId: string; userId: string }) => {
       if (!active || data.documentId !== documentId) return;
@@ -418,6 +424,6 @@ export function useDocumentPresence({
     cursorUpdates,
     retryJoin,
     isJoining,
-    connectionStatus
+    connectionStatus,
   };
 }
