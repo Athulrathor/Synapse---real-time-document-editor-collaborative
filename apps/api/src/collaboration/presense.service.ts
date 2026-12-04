@@ -172,7 +172,7 @@ const UPDATE_CURSOR_SCRIPT = `
   local selectionEnd = tonumber(ARGV[3])
   local now = tonumber(ARGV[4])
   local ttl = tonumber(ARGV[5])
-  local path = tostring(ARGV[6])
+  local name = ARGV[6]
 
   local presence = data[userId]
 
@@ -188,6 +188,7 @@ const UPDATE_CURSOR_SCRIPT = `
   presence.cursorPosition = position
   presence.selectionEnd = selectionEnd
   presence.lastActiveAt = now
+  presence.name = name
 
   redis.call('SET', KEYS[1], cjson.encode(data), 'EX', ttl)
 
@@ -385,6 +386,7 @@ export class PresenceService {
   async setCursor(
     documentId: UUID,
     userId: UUID,
+    name: string,
     position: number,
     selectionEnd: number,
   ): Promise<void> {
@@ -397,6 +399,7 @@ export class PresenceService {
         String(selectionEnd),
         String(Date.now()),
         String(PRESENCE_TTL_SECONDS),
+        name,
       ],
     );
   }

@@ -775,6 +775,7 @@ export class CollaborationGateway
       await this.presenseService.setCursor(
         payload.documentId,
         user.userId,
+        user.name,
         payload.position,
         payload.selectionEnd ?? payload.position,
       );
