@@ -114,10 +114,7 @@ export function useDocumentPresence({
         documentId,
         position,
         selectionEnd: selectionEnd ?? position,
-      },
-      (response: unknown) => {
-        console.log("[Cursor ACK]", response);
-      },
+      }
     );
   };
 
@@ -313,7 +310,6 @@ export function useDocumentPresence({
     };
 
     const handleCursorUpdated = (update: RemoteCursorUpdate) => {
-      console.log("[Cursor Received]", update);
 
       if (!active || update.documentId !== documentId) return;
 

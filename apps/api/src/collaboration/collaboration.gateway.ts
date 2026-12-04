@@ -783,6 +783,7 @@ export class CollaborationGateway
         documentId: payload.documentId,
         userId: user.userId,
         position: payload.position,
+        name: user.name,
         selectionEnd: payload.selectionEnd ?? payload.position,
         status: (
           await this.presenseService.getUserStatus(
