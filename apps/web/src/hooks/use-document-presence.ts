@@ -102,18 +102,32 @@ export function useDocumentPresence({
   };
 
   const setCursor = (position: number, selectionEnd?: number) => {
-    const socket = socketRef.current;
+  const socket = socketRef.current;
 
-    if (!enabled || !socket?.connected || !joinedRef.current) {
-      return;
-    }
+  console.log("[Cursor Send]", {
+    connected: socket?.connected,
+    joined: joinedRef.current,
+    documentId,
+    position,
+    selectionEnd,
+  });
 
-    socket.emit("document:cursor-update", {
+  if (!enabled || !socket?.connected || !joinedRef.current) {
+    return;
+  }
+
+  socket.emit(
+    "document:cursor-update",
+    {
       documentId,
       position,
       selectionEnd: selectionEnd ?? position,
-    });
-  };
+    },
+    (response: { success?: boolean }) => {
+      console.log("[Cursor ACK]", response);
+    },
+  );
+};
 
   const retryJoinRef = useRef<(() => void) | null>(null);
 
