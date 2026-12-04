@@ -102,32 +102,18 @@ export function useDocumentPresence({
   };
 
   const setCursor = (position: number, selectionEnd?: number) => {
-  const socket = socketRef.current;
+    const socket = socketRef.current;
 
-  console.log("[Cursor Send]", {
-    connected: socket?.connected,
-    joined: joinedRef.current,
-    documentId,
-    position,
-    selectionEnd,
-  });
+    if (!enabled || !socket?.connected || !joinedRef.current) {
+      return;
+    }
 
-  if (!enabled || !socket?.connected || !joinedRef.current) {
-    return;
-  }
-
-  socket.emit(
-    "document:cursor-update",
-    {
+    socket.emit("document:cursor-update", {
       documentId,
       position,
       selectionEnd: selectionEnd ?? position,
-    },
-    (response: { success?: boolean }) => {
-      console.log("[Cursor ACK]", response);
-    },
-  );
-};
+    });
+  };
 
   const retryJoinRef = useRef<(() => void) | null>(null);
 
@@ -321,22 +307,24 @@ export function useDocumentPresence({
     };
 
     const handleCursorUpdated = (update: RemoteCursorUpdate) => {
-      if (!active || update.documentId !== documentId) return;
+  console.log("[Cursor Received]", update);
 
-      setCursorUpdates((previous) => {
-        const existing = previous.find(
-          (cursor) => cursor.userId === update.userId,
-        );
+  if (!active || update.documentId !== documentId) return;
 
-        if (existing) {
-          return previous.map((cursor) =>
-            cursor.userId === update.userId ? update : cursor,
-          );
-        }
+  setCursorUpdates((previous) => {
+    const existing = previous.find(
+      (cursor) => cursor.userId === update.userId,
+    );
 
-        return [...previous, update];
-      });
-    };
+    if (existing) {
+      return previous.map((cursor) =>
+        cursor.userId === update.userId ? update : cursor,
+      );
+    }
+
+    return [...previous, update];
+  });
+};
 
     const handleUserLeft = (data: { documentId: string; userId: string }) => {
       if (!active || data.documentId !== documentId) return;

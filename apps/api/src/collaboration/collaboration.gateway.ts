@@ -814,6 +814,15 @@ export class CollaborationGateway
       )?.status,
     });
 
+    console.log("[Backend Cursor Broadcast]", {
+  sender: user.userId,
+  room,
+  documentId: payload.documentId,
+  position: payload.position,
+  selectionEnd: payload.selectionEnd,
+  roomMembers: await this.server.in(room).fetchSockets(),
+});
+
     return { success: true };
   }
 
