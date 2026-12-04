@@ -1,4 +1,3 @@
-
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -62,8 +61,7 @@ export const RemoteCursor = Extension.create<
         key: remoteCursorPluginKey,
 
         state: {
-          init: (_, state) =>
-            buildDecorations(state.doc, this.storage.cursors),
+          init: (_, state) => buildDecorations(state.doc, this.storage.cursors),
 
           apply: (transaction, decorations, _oldState, newState) => {
             const meta = transaction.getMeta(remoteCursorPluginKey);
@@ -100,14 +98,10 @@ function buildDecorations(
 
   for (const cursor of cursors) {
     const position = clampPosition(cursor.position, doc.content.size);
-    const selectionEnd = clampPosition(
-      cursor.selectionEnd,
-      doc.content.size,
-    );
+    const selectionEnd = clampPosition(cursor.selectionEnd, doc.content.size);
 
     const color = getCursorColor(cursor.userId);
 
-    // Remote cursor caret and collaborator label.
     decorations.push(
       Decoration.widget(
         position,
@@ -117,8 +111,7 @@ function buildDecorations(
           wrapper.className = "remote-cursor";
           wrapper.style.setProperty("--remote-cursor-color", color);
           wrapper.contentEditable = "false";
-          wrapper.setAttribute("data-user-id", cursor.userId);
-          wrapper.setAttribute("aria-label", `${cursor.name ?? "Collaborator"}'s cursor`);
+          wrapper.dataset.userId = cursor.userId;
 
           const caret = document.createElement("span");
           caret.className = "remote-cursor__caret";
@@ -132,7 +125,7 @@ function buildDecorations(
           return wrapper;
         },
         {
-          key: `cursor-${cursor.userId}-${position}`,
+          key: `cursor-${cursor.userId}`,
           side: 1,
           ignoreSelection: true,
           stopEvent: () => true,
@@ -140,25 +133,26 @@ function buildDecorations(
       ),
     );
 
-    // Remote collaborator text selection.
     if (position !== selectionEnd) {
       const from = Math.min(position, selectionEnd);
       const to = Math.max(position, selectionEnd);
 
-      decorations.push(
-        Decoration.inline(
-          from,
-          to,
-          {
-            style: `background-color: ${color}35`,
-            class: "remote-cursor__selection",
-          },
-          {
-            inclusiveStart: false,
-            inclusiveEnd: false,
-          },
-        ),
-      );
+      if (from < to) {
+        decorations.push(
+          Decoration.inline(
+            from,
+            to,
+            {
+              class: "remote-cursor__selection",
+              style: `background-color: ${color}35`,
+            },
+            {
+              inclusiveStart: false,
+              inclusiveEnd: false,
+            },
+          ),
+        );
+      }
     }
   }
 

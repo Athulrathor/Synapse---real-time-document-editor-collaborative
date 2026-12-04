@@ -646,6 +646,8 @@ select {
   }
 }
 
+
+
 /* Respect accessibility preferences */
 @media (prefers-reduced-motion: reduce) {
   .synapse-loading,
@@ -836,19 +838,23 @@ select {
   margin: 0;
 }
 
+/* Remote collaborator cursor */
 .remote-cursor {
   position: relative;
   display: inline;
   pointer-events: none;
+  z-index: 20;
 }
 
 .remote-cursor__caret {
   position: absolute;
-  left: 0;
+  left: -1px;
   top: -1.2em;
-  height: 1.4em;
+  display: block;
   width: 2px;
-  background-color: var(--remote-cursor-color);
+  height: 1.4em;
+  border-radius: 2px;
+  background: var(--remote-cursor-color);
   pointer-events: none;
 }
 
@@ -858,16 +864,33 @@ select {
   bottom: 100%;
   padding: 2px 6px;
   border-radius: 4px 4px 4px 0;
-  background-color: var(--remote-cursor-color);
-  color: white;
+  background: var(--remote-cursor-color);
+  color: #fff;
   font-size: 11px;
   line-height: 1.4;
   white-space: nowrap;
   pointer-events: none;
+  z-index: 21;
 }
 
 .remote-cursor__selection {
   border-radius: 2px;
+}
+
+.document-editor .ProseMirror {
+  min-height: 245mm;
+  width: 100%;
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: 12pt;
+  line-height: 1.75;
+}
+
+.document-editor .ProseMirror p {
+  margin: 0 0 0.75em;
 }
 
 @keyframes collaborator-pulse {
