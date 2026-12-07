@@ -83,6 +83,10 @@ export const API_ENDPOINTS = {
       `/documents/${documentId}/permanent`,
 
     star: (documentId: string) => `/documents/${documentId}/star`,
+
+    createNote: (documentId: string) => `/documents/${documentId}/note`,
+
+    getNote: (documentId: string) => `/documents/${documentId}/note`,
   },
 
   notifications: {

@@ -8,6 +8,7 @@ import type {
   DocumentStarredItem,
   DocumentTrashItem,
   DocumentVersion,
+  NoteContent,
   PaginatedDocuments,
   UpdateDocumentInput,
 } from "@/types/document.type";
@@ -151,5 +152,22 @@ export const documentService = {
         method: "POST",
       },
     );
+  },
+
+  // create a note for a document
+  createNoteForDocument(
+    documentId: string,
+    content: string,
+    commentContent: string
+  ): Promise<unknown> {
+    return apiRequest(API_ENDPOINTS.document.createNote(documentId), {
+      method: "POST",
+      json: { content, commentContent },
+    });
+  },
+
+  // get the note content for a specific document for the authenticated user
+  getNoteContents(documentId: string): Promise<NoteContent[]> {
+    return apiRequest<NoteContent[]>(API_ENDPOINTS.document.getNote(documentId));
   },
 };

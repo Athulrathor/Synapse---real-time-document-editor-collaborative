@@ -38,6 +38,12 @@ const documentKeys = {
   searchQuery: (query: string) => [...documentKeys.search(), query] as const,
   starred: () => [...documentKeys.all, "starred"] as const,
   trash: () => [...documentKeys.all, "trash"] as const,
+
+  createNote: (documentId: string) =>
+    [...documentKeys.details(), documentId, "note"] as const,
+
+  getNote: (documentId: string) =>
+    [...documentKeys.details(), documentId, "note"] as const,
 };
 
 export { documentKeys };
@@ -383,5 +389,30 @@ export function useStarDocument() {
     onSuccess: async () => {
       await invalidateDocumentQueries(queryClient);
     },
+  });
+}
+
+// CREATE: Create a note for a document.
+export function useCreateNoteForDocument(documentId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ content, commentContent }: { content: string; commentContent: string }) =>
+      documentService.createNoteForDocument(documentId, content, commentContent),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: documentKeys.getNote(documentId),
+      });
+    }
+  });
+}
+
+// READ: Get the note content for a specific document for the authenticated user.
+export function useGetNoteContent(documentId: string) {
+  return useQuery({
+    queryKey: documentKeys.getNote(documentId),
+    queryFn: () => documentService.getNoteContents(documentId),
+    enabled: Boolean(documentId),
+    staleTime: 60_000,
   });
 }

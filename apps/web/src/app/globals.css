@@ -57,7 +57,6 @@
   --animate-soft-pulse: synapse-soft-pulse 2s ease-in-out infinite;
 }
 
-
 :root {
   color-scheme: light;
 
@@ -103,15 +102,15 @@
   /* Shape */
   --radius: 0.625rem;
 
-   --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-5: 1.25rem;  /* 20px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-10: 2.5rem;  /* 40px */
-  --space-12: 3rem;    /* 48px */
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
 
   /* Layout spacing */
   --page-padding: 2rem;
@@ -141,11 +140,7 @@
 
   /* Synapse compatibility tokens */
   --synapse-glow: rgb(79 70 229 / 10%);
-  --synapse-gradient: linear-gradient(
-    135deg,
-    #4f46e5,
-    #4f46e5
-  );
+  --synapse-gradient: linear-gradient(135deg, #4f46e5, #4f46e5);
   --texture-dot: rgb(100 116 139 / 8%);
 }
 
@@ -209,11 +204,7 @@
 
   /* Synapse compatibility tokens */
   --synapse-glow: rgb(129 140 248 / 10%);
-  --synapse-gradient: linear-gradient(
-    135deg,
-    #818cf8,
-    #818cf8
-  );
+  --synapse-gradient: linear-gradient(135deg, #818cf8, #818cf8);
   --texture-dot: rgb(203 213 225 / 8%);
 }
 
@@ -299,8 +290,6 @@
     background: var(--synapse-glow);
   }
 }
-
-
 
 /* =========================================
    TYPOGRAPHY SYSTEM
@@ -410,7 +399,6 @@ select {
     --content-gap: 1rem;
   }
 }
-
 
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
@@ -646,8 +634,6 @@ select {
   }
 }
 
-
-
 /* Respect accessibility preferences */
 @media (prefers-reduced-motion: reduce) {
   .synapse-loading,
@@ -749,7 +735,11 @@ select {
 }
 
 /* Checkbox */
-.tiptap ul[data-type="taskList"] li[data-type="taskItem"] > label input[type="checkbox"] {
+.tiptap
+  ul[data-type="taskList"]
+  li[data-type="taskItem"]
+  > label
+  input[type="checkbox"] {
   width: 1rem;
   height: 1rem;
   margin: 0;
@@ -764,7 +754,10 @@ select {
 }
 
 /* Completed task */
-.tiptap ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"] > div {
+.tiptap
+  ul[data-type="taskList"]
+  li[data-type="taskItem"][data-checked="true"]
+  > div {
   color: var(--muted-foreground);
   text-decoration: line-through;
 }
@@ -914,4 +907,27 @@ select {
   .animate-collaborator-pulse {
     animation: none;
   }
+}
+
+.document-note-highlight {
+  background-color: rgba(255, 220, 100, 0.45);
+  color: #5c4300;
+  border-radius: 3px;
+  padding: 1px 0;
+  cursor: pointer;
+}
+
+.dark .document-note-highlight {
+  background-color: rgba(180, 140, 35, 0.35);
+  color: #ffe6a0;
+}
+
+.document-note-highlight:hover {
+  background-color: rgba(255, 220, 100, 0.45);
+  color: #5c4300;
+}
+
+.dark .document-note-highlight:hover {
+  background-color: rgba(180, 140, 35, 0.35);
+  color: #ffe6a0;
 }

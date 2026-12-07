@@ -100,6 +100,50 @@ export class DocumentsService {
     return await this.documentsRepository.findByWorkspace(workspaceId);
   }
 
+  // Create a note for a document
+  async createNoteForDocument(documentId: UUID, userId: UUID, content: string, commentContent: string) {
+    const document = await this.documentsRepository.findByDocument(documentId);
+
+    if (!document) {
+      throw new AppException(DOCUMENT_NOT_FOUND);
+    }
+
+    if (!content || content.trim() === '') {
+      throw new AppException({
+        code: 'EMPTY_NOTE_CONTENT',
+        message: 'Note content cannot be empty.',
+      });
+    }
+
+    if (content.length > 1000) {
+      throw new AppException({
+        code: 'NOTE_CONTENT_TOO_LONG',
+        message: 'Note content cannot exceed 1000 characters.',
+      });
+    }
+
+    if (content.includes('<script>') || content.includes('</script>')) {
+      throw new AppException({
+        code: 'INVALID_NOTE_CONTENT',
+        message: 'Note content contains invalid characters.',
+      });
+    }
+
+    if (document.id !== documentId) {
+      throw new AppException({
+        code: 'DOCUMENT_ID_MISMATCH',
+        message: 'The provided document ID does not match the document.',
+      });
+    }
+
+    return await this.documentsRepository.createNote(
+      documentId,
+      userId,
+      content,
+      commentContent
+    );
+  }
+
   async findByDocumentId(documentId: UUID, userId: UUID) {
     const document = await this.documentsRepository.findByDocument(documentId);
 
@@ -120,6 +164,26 @@ export class DocumentsService {
     await this.documentsRepository.recordView(userId, documentId);
 
     return document;
+  }
+
+  // Get Note Content
+  async getNoteContent(documentId: UUID, userId: UUID) {
+    const document = await this.documentsRepository.findByDocument(documentId);
+
+    if (!document) {
+      throw new AppException(DOCUMENT_NOT_FOUND);
+    }
+
+    const membership = await this.workspacesRepository.findMembership(
+      document.workspaceId,
+      userId,
+    );
+
+    if (!membership) {
+      throw new AppException(DOCUMENT_NOT_FOUND);
+    }
+
+    return this.documentsRepository.getNotesByUserId(documentId, userId);
   }
 
   async getContentForCollaboration(documentId: UUID, userId: UUID) {
@@ -179,7 +243,7 @@ export class DocumentsService {
 
     this.assertCanEdit(membership.role);
 
-    return await this.documentsRepository.update(documentId,userId, {
+    return await this.documentsRepository.update(documentId, userId, {
       ...(dto.title !== undefined && { title: dto.title }),
       ...(dto.content !== undefined && {
         content: dto.content as Prisma.InputJsonValue,
@@ -257,7 +321,7 @@ export class DocumentsService {
 
     this.assertCanManage(membership.role);
 
-    return this.documentsRepository.archiveDocument(documentId,userId);
+    return this.documentsRepository.archiveDocument(documentId, userId);
   }
 
   async restore(documentId: UUID, userId: UUID) {
@@ -279,7 +343,7 @@ export class DocumentsService {
 
     this.assertCanManage(membership.role);
 
-    return this.documentsRepository.restoreDocument(documentId,userId);
+    return this.documentsRepository.restoreDocument(documentId, userId);
   }
 
   async remove(documentId: UUID, userId: UUID) {
@@ -300,7 +364,7 @@ export class DocumentsService {
 
     this.assertCanManage(membership.role);
 
-    return this.documentsRepository.softDeleteDocument(documentId,userId);
+    return this.documentsRepository.softDeleteDocument(documentId, userId);
   }
 
   async findWorkspaceDocuments(
@@ -380,7 +444,10 @@ export class DocumentsService {
 
     this.assertCanManage(membership.role);
 
-    return this.documentsRepository.permanentlyDeleteDocument(documentId,userId);
+    return this.documentsRepository.permanentlyDeleteDocument(
+      documentId,
+      userId,
+    );
   }
 
   async restoreDeletedDocument(documentId: UUID, userId: UUID) {
@@ -402,7 +469,7 @@ export class DocumentsService {
 
     this.assertCanManage(membership.role);
 
-    return this.documentsRepository.restoreDeletedDocument(documentId,userId);
+    return this.documentsRepository.restoreDeletedDocument(documentId, userId);
   }
 
   async isDocumentStarred(userId: UUID, documentId: UUID) {

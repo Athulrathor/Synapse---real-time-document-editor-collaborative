@@ -119,3 +119,21 @@ export interface DocumentTrashItem {
     name: string;
   };
 }
+
+export interface NoteContent {
+  id: string;
+  documentId: string;
+  userId: string;
+  content: string;
+  commentContent?: string;
+  createdAt: string;
+  updatedAt: string;
+
+  user: {
+    name: string;
+    email?: string;
+    avatar: {
+      path: string;
+    } | null;
+  };
+}

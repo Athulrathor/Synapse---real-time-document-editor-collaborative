@@ -772,6 +772,11 @@ export class CollaborationGateway
         });
       }
 
+      // const name = await this.presenseService.getName(
+      //   payload.documentId,
+      //   user.userId,
+      // );
+
       await this.presenseService.setCursor(
         payload.documentId,
         user.userId,

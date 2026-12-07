@@ -1165,4 +1165,43 @@ export class DocumentsRepository {
 
     return result;
   }
+
+  // create a note for a specific document
+  async createNote(documentId: UUID, userId: UUID, content: string, commentContent: string) {
+    return this.prisma.note.create({
+      data: {
+        documentId,
+        userId,
+        content,
+        commentContent,
+      },
+    });
+  }
+
+  // get the note content for a specific document for the authenticated user
+  async getNotesByUserId(documentId: UUID, userId: UUID) {
+    return this.prisma.note.findMany({
+      where: { userId: userId, documentId: documentId },
+      select: {
+        id: true,
+        documentId: true,
+        userId: true,
+        content: true,
+        commentContent: true,
+        createdAt: true,
+        updatedAt: true,
+        user: {
+          select: {
+            name: true,
+            email: true,
+            avatar: {
+              select: {
+                path: true,
+              },
+            },
+          }
+        }
+      },
+    });
+  }
 }

@@ -29,6 +29,7 @@ import { DocumentRoleGuard } from '../common/guards/document-role.guard.js';
 import { Roles } from '../common/decorators/role.decorator.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorator.js';
 import { AppException } from '../common/exceptions/app.exception.js';
+import { CreateNoteDto } from './dto/create-note-dto.js';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -63,6 +64,19 @@ export class DocumentsController {
     return this.documentsService.findStarredDocuments(req.user.userId as UUID);
   }
 
+  // Get the note content for a specific document for the authenticated user
+  @Get(':documentId/note')
+  @ResponseMessage('Note content retrieved successfully.')
+  getNoteContent(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.documentsService.getNoteContent(
+      documentId as UUID,
+      req.user.userId as UUID,
+    );
+  }
+
   // ─────────────────────────────────────────────
   // Workspace document routes
   // ─────────────────────────────────────────────
@@ -80,6 +94,22 @@ export class DocumentsController {
       workspaceId as UUID,
       req.user.userId as UUID,
       dto,
+    );
+  }
+
+  // Create a note for a specific document
+  @Post(':documentId/note')
+  @ResponseMessage('Note created successfully.')
+  createNoteForDocument(
+    @Param('documentId', ParseUUIDPipe) documentId: string,
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: CreateNoteDto,
+  ) {
+    return this.documentsService.createNoteForDocument(
+      documentId as UUID,
+      req.user.userId as UUID,
+      dto.content ?? '',
+      dto.commentContent ?? '',
     );
   }
 

@@ -383,6 +383,14 @@ export class PresenceService {
   //     );
   //   }
 
+  async getName(documentId: UUID, userId: UUID): Promise<string | null> {
+    const data = await this.redisService.getCache<
+      Record<string, StoredDocumentPresence>
+    >(this.getPresenceKey(documentId));
+
+    return data?.[userId]?.name ?? null;
+  }
+
   async setCursor(
     documentId: UUID,
     userId: UUID,

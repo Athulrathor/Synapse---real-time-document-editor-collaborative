@@ -96,6 +96,7 @@ model User {
   workspaceInvitationsReceived WorkspaceInvitation[] @relation("WorkspaceInvitationRecipient")
   activities                   Activity[]
   yjsDocumentUpdates           YjsDocumentUpdate[]
+  Notes                        Note[]
 }
 
 model Avatar {
@@ -210,6 +211,7 @@ model Document {
   yjsState  YjsDocumentState?
   views     DocumentView[]
   starredBy StarredDocument[]
+  notes     Note[]
 
   @@index([workspaceId, status, updatedAt])
   @@index([createdById])
@@ -362,4 +364,16 @@ model Activity {
   @@index([actorId, createdAt])
   @@index([documentId, createdAt])
   @@index([versionId])
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  content   String
+  commentContent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  documentId String
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

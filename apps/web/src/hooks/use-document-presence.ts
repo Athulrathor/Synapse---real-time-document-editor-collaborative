@@ -311,7 +311,7 @@ export function useDocumentPresence({
 
     const handleCursorUpdated = (update: RemoteCursorUpdate) => {
       if (!active || update.documentId !== documentId) return;
-      console.log(update)
+      
       setCursorUpdates((previous) => {
         const existing = previous.find(
           (cursor) => cursor.userId === update.userId,

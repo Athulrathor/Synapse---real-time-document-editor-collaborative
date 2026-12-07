@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -22,11 +21,15 @@ import { CollaboratorAvatars } from "@/components/documents/editor/collaborator-
 import { TypingIndicator } from "@/components/documents/editor/typing-indicator";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { ConnectionNotice } from "./connection-notice";
 import { cn } from "cn";
+import {
+  useCreateNoteForDocument,
+  useGetNoteContent,
+} from "@/hooks/use-document";
+import { NoteContent } from "@/types/document.type";
 
 interface EditorWorkspaceProps {
   documentId: string;
@@ -104,8 +107,7 @@ function ConnectionStatusIndicator({
   status: keyof typeof connectionLabels;
 }) {
   const isConnected = status === "connected";
-  const isConnecting =
-    status === "connecting" || status === "reconnecting";
+  const isConnecting = status === "connecting" || status === "reconnecting";
 
   return (
     <span
@@ -177,6 +179,40 @@ export function EditorWorkspace({
     isLoaded: isLocalDocumentLoaded,
     error: localDocumentError,
   } = useYjsDocument({ documentId });
+
+  // fetch document notes
+  const getDocumentNote = useGetNoteContent(documentId);
+
+  // create note selection state
+  const createNoteMutation = useCreateNoteForDocument(documentId);
+  // create note selection state handler
+  const handleAddNote = async ({
+    from,
+    to,
+    content,
+    commentContent,
+  }: {
+    from: number;
+    to: number;
+    content: string;
+    commentContent: string;
+  }) => {
+    if (!editor || editor.isDestroyed) return;
+
+    try {
+      const note = (await createNoteMutation.mutateAsync({ content, commentContent })) as NoteContent;
+
+      if (editor.isDestroyed) return;
+
+      editor
+        .chain()
+        .setTextSelection({ from, to })
+        .setNoteHighlight(note.id)
+        .run();
+    } catch (error) {
+      console.error("Failed to create note:", error);
+    }
+  };
 
   const {
     presence,
@@ -322,7 +358,7 @@ export function EditorWorkspace({
         <Alert variant="destructive" className="max-w-lg rounded-lg">
           <AlertCircle className="size-4" />
           <AlertTitle>Unable to initialize document</AlertTitle>
-          <AlertDescription className="break-words">
+          <AlertDescription className="wrap-break-words">
             {localDocumentError}
           </AlertDescription>
         </Alert>
@@ -379,10 +415,12 @@ export function EditorWorkspace({
         <div className="mx-auto min-h-full w-full max-w-5xl rounded-lg border border-border bg-card shadow-sm">
           <DocumentEditor
             content={content}
+            notes={getDocumentNote.data ?? []}
             onChange={() => {
               // Collaborative changes are managed by Yjs.
             }}
             onEditorReady={setEditor}
+            onAddNote={handleAddNote}
             ydoc={ydoc}
             collaborative
             remoteCursors={cursorUpdates}
@@ -405,7 +443,7 @@ export function EditorWorkspace({
         <div className="shrink-0 border-t border-border bg-destructive/5 px-4 py-2">
           <p className="flex items-center gap-2 text-xs text-destructive">
             <AlertCircle className="size-3.5 shrink-0" />
-            <span className="break-words">
+            <span className="wrap-break-words">
               Collaboration: {collaborationError}
             </span>
           </p>
