@@ -1179,9 +1179,9 @@ export class DocumentsRepository {
   }
 
   // get the note content for a specific document for the authenticated user
-  async getNotesByUserId(documentId: UUID, userId: UUID) {
+  async getNotesByUserId(documentId: UUID) {
     return this.prisma.note.findMany({
-      where: { userId: userId, documentId: documentId },
+      where: { documentId: documentId },
       select: {
         id: true,
         documentId: true,

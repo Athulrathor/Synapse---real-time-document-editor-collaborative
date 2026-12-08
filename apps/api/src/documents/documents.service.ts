@@ -183,7 +183,7 @@ export class DocumentsService {
       throw new AppException(DOCUMENT_NOT_FOUND);
     }
 
-    return this.documentsRepository.getNotesByUserId(documentId, userId);
+    return this.documentsRepository.getNotesByUserId(documentId);
   }
 
   async getContentForCollaboration(documentId: UUID, userId: UUID) {
