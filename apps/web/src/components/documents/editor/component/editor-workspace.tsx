@@ -30,6 +30,7 @@ import {
   useGetNoteContent,
 } from "@/hooks/use-document";
 import { NoteContent } from "@/types/document.type";
+import { CommentsSidebar } from "../comment/comment-sidebar";
 
 interface EditorWorkspaceProps {
   documentId: string;
@@ -200,7 +201,10 @@ export function EditorWorkspace({
     if (!editor || editor.isDestroyed) return;
 
     try {
-      const note = (await createNoteMutation.mutateAsync({ content, commentContent })) as NoteContent;
+      const note = (await createNoteMutation.mutateAsync({
+        content,
+        commentContent,
+      })) as NoteContent;
 
       if (editor.isDestroyed) return;
 
@@ -412,7 +416,11 @@ export function EditorWorkspace({
 
       {/* Document canvas */}
       <main className="min-h-0 flex-1 overflow-y-auto bg-muted/40 p-3 sm:p-5">
+        <aside className="hidden w-80 shrink-0 border-r border-border lg:block">
+          <CommentsSidebar notes={getDocumentNote.data ?? []} />
+        </aside>
         <div className="mx-auto min-h-full w-full max-w-5xl rounded-lg border border-border bg-card shadow-sm">
+          <CommentsSidebar notes={getDocumentNote.data ?? []} />
           <DocumentEditor
             content={content}
             notes={getDocumentNote.data ?? []}
