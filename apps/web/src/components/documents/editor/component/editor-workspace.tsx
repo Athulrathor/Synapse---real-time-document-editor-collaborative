@@ -414,27 +414,29 @@ export function EditorWorkspace({
         <DocumentToolbar editor={editor} />
       </div>
 
-      {/* Document canvas */}
-      <main className="min-h-0 flex-1 overflow-y-auto bg-muted/40 p-3 sm:p-5">
+      <div className="flex min-h-0 flex-1 overflow-hidden flex-row">
         <aside className="hidden w-80 shrink-0 border-r border-border lg:block">
           <CommentsSidebar notes={getDocumentNote.data ?? []} />
         </aside>
-        <div className="mx-auto min-h-full w-full max-w-5xl rounded-lg border border-border bg-card shadow-sm">
-          <CommentsSidebar notes={getDocumentNote.data ?? []} />
-          <DocumentEditor
-            content={content}
-            notes={getDocumentNote.data ?? []}
-            onChange={() => {
-              // Collaborative changes are managed by Yjs.
-            }}
-            onEditorReady={setEditor}
-            onAddNote={handleAddNote}
-            ydoc={ydoc}
-            collaborative
-            remoteCursors={cursorUpdates}
-          />
-        </div>
-      </main>
+
+        {/* Document canvas */}
+        <main className="min-h-0 flex-1 overflow-y-auto bg-muted/40 p-3 sm:p-5">
+          <div className="mx-auto min-h-full w-full max-w-5xl rounded-lg border border-border bg-card shadow-sm">
+            <DocumentEditor
+              content={content}
+              notes={getDocumentNote.data ?? []}
+              onChange={() => {
+                // Collaborative changes are managed by Yjs.
+              }}
+              onEditorReady={setEditor}
+              onAddNote={handleAddNote}
+              ydoc={ydoc}
+              collaborative
+              remoteCursors={cursorUpdates}
+            />
+          </div>
+        </main>
+      </div>
 
       {/* Connection and collaboration errors */}
       {presenceError && (
