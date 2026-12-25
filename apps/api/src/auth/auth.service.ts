@@ -754,7 +754,7 @@ export class AuthService {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!otp || !/^\d{6}$/.test(otp)) {
-      new AppException({
+      throw new AppException({
         code: 'INVALID_RESET_OTP',
         message: 'Invalid or expired verification code.',
         status: HttpStatus.UNAUTHORIZED,
@@ -840,6 +840,17 @@ export class AuthService {
         status: HttpStatus.BAD_REQUEST,
       });
     }
+
+    const passwordHash = await this.passwordService.hash(newPassword);
+
+    await this.authRepository.resetPasswordAndIncrementTokenVersion(
+      userId,
+      passwordHash,
+    );
+
+    await this.passwordResetRepository.consumeResetToken(tokenHash);
+
+    await this.sessionRepository.revokeAllUserSessions(userId);
 
     return;
   }

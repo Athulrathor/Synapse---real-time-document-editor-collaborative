@@ -72,4 +72,8 @@ export class PasswordResetRepository {
   async clearFailedAttempts(tokenHash: string): Promise<void> {
     await this.redisService.delete(this.attemptsKey(tokenHash));
   }
+
+  async consumeResetToken(tokenHash: string): Promise<string | null> {
+    return this.redisService.getAndDelete(this.PassWordResetAuth(tokenHash));
+  }
 }
